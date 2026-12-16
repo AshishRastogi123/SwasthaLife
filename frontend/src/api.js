@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
+const API_BASE = (import.meta.env.SWASTHA_API_URL || "http://localhost:3000").replace(/\/$/, "");
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const AUTH_PATHS_WITHOUT_SESSION_EXPIRY = [
