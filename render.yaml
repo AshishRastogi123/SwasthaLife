@@ -17,6 +17,8 @@ services:
         value: production
       - key: SERVE_FRONTEND
         value: "true"
+      - key: CORS_ORIGINS
+        value: https://swasthalife.vercel.app
       - key: SWASTHA_API_URL
         value: "/"
       - key: MONGO_URI

@@ -24,7 +24,7 @@ const chatbotRoutes = require("./routes/chatbotRoutes");
 const app = express();
 const serveFrontend = process.env.SERVE_FRONTEND === "true";
 const port = process.env.PORT || 3000;
-const allowedOrigins = (process.env.CORS_ORIGINS)
+const allowedOrigins = (process.env.CORS_ORIGINS || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
