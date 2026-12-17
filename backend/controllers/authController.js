@@ -12,7 +12,10 @@ const {
 const csrfProtection = require("../middleware/csrfProtection");
 
 const authCookieOptions = () => {
-  const sameSite = (process.env.COOKIE_SAME_SITE || "lax").toLowerCase();
+  const sameSite = (
+    process.env.COOKIE_SAME_SITE ||
+    (process.env.NODE_ENV === "production" ? "none" : "lax")
+  ).toLowerCase();
   if (!["strict", "lax", "none"].includes(sameSite)) {
     throw new Error("COOKIE_SAME_SITE must be strict, lax, or none");
   }

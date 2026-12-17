@@ -213,6 +213,7 @@ const request = async (method, route, token, body) => {
   const text = await response.text();
   return {
     status: response.status,
+    headers: response.headers,
     body: text && response.headers.get("content-type")?.includes("application/json") ? JSON.parse(text) : null,
     text,
   };
@@ -330,13 +331,38 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
   });
 
   await t.test("valid login returns a usable token; invalid login is rejected", async () => {
-    const loggedIn = await request("POST", "/api/auth/login", null, {
-      email: fixtures.patient.email,
-      password: "correct horse battery staple",
-    });
+    const originalNodeEnv = process.env.NODE_ENV;
+    const originalSameSite = process.env.COOKIE_SAME_SITE;
+    let loggedIn;
+    let csrf;
+    process.env.NODE_ENV = "production";
+    delete process.env.COOKIE_SAME_SITE;
+    try {
+      loggedIn = await request("POST", "/api/auth/login", null, {
+        email: fixtures.patient.email,
+        password: "correct horse battery staple",
+      });
+      csrf = await request("GET", "/api/auth/csrf");
+    } finally {
+      process.env.NODE_ENV = originalNodeEnv;
+      if (originalSameSite === undefined) delete process.env.COOKIE_SAME_SITE;
+      else process.env.COOKIE_SAME_SITE = originalSameSite;
+    }
     assert.equal(loggedIn.status, 200);
     assert.equal(loggedIn.body.user.role, "PATIENT");
     fixtures.patientToken = loggedIn.body.token;
+
+    const authCookie = loggedIn.headers.get("set-cookie");
+    assert.match(authCookie, /;\s*SameSite=None/i);
+    assert.match(authCookie, /;\s*Secure/i);
+    const csrfCookie = csrf.headers.get("set-cookie");
+    assert.match(csrfCookie, /;\s*SameSite=None/i);
+    assert.match(csrfCookie, /;\s*Secure/i);
+    const session = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Cookie: authCookie.split(";")[0] },
+    });
+    assert.equal(session.status, 200);
+    assert.equal((await session.json()).data.id, fixtures.patient.id);
 
     const invalid = await request("POST", "/api/auth/login", null, {
       email: fixtures.patient.email,

@@ -76,6 +76,7 @@ SwasthaLife is currently in the launch stage, with a vision to scale across Indi
 
 3. **Set up backend environment variables**:
    Create `backend/.env` from `.env.example` while in the `backend` directory. Configure the backend secrets and the medical chatbot service URL and service token there. Keep provider credentials on the server; do not put them in `VITE_` variables or frontend code.
+   For production deployments where the frontend and API use different sites (such as Vercel and Render), the authentication and CSRF cookies use `SameSite=None; Secure`; `COOKIE_SAME_SITE=none` is configured for the Render deployment.
    ```
    MEDICAL_CHATBOT_URL=http://127.0.0.1:8080
    MEDICAL_CHATBOT_TOKEN=your_api_service_token
