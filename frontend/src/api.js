@@ -84,22 +84,32 @@ export async function apiRequest(path, options = {}) {
     headers.set("X-CSRF-Token", await getCsrfToken({ signal: options.signal }));
   }
 
-  let response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      method,
-      credentials: "include",
-      headers,
-    });
-  } catch (error) {
-    if (error.name === "AbortError") throw error;
-    throw new ApiError("Could not reach the service. Check your connection and try again.", {
-      code: "NETWORK_ERROR",
-    });
+  const sendRequest = async () => {
+    try {
+      return await fetch(`${API_BASE}${path}`, {
+        ...options,
+        method,
+        credentials: "include",
+        headers,
+      });
+    } catch (error) {
+      if (error.name === "AbortError") throw error;
+      throw new ApiError("Could not reach the service. Check your connection and try again.", {
+        code: "NETWORK_ERROR",
+      });
+    }
+  };
+
+  let response = await sendRequest();
+  let body = await parseResponse(response);
+  const needsCsrfRefresh = response.status === 403 && body?.message?.includes("Request could not be verified");
+  if (needsCsrfRefresh && !SAFE_METHODS.has(method)) {
+    clearCsrfToken();
+    headers.set("X-CSRF-Token", await getCsrfToken({ signal: options.signal }));
+    response = await sendRequest();
+    body = await parseResponse(response);
   }
 
-  const body = await parseResponse(response);
   if (!response.ok) {
     const csrfFailure = response.status === 403 && body?.message?.includes("Request could not be verified");
     const isLoginFailure = response.status === 401 && path.startsWith("/api/auth/login");
