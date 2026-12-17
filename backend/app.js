@@ -22,11 +22,15 @@ const healthConsentRoutes = require("./routes/healthConsentRoutes");
 const chatbotRoutes = require("./routes/chatbotRoutes");
 
 const app = express();
+const serveFrontend = process.env.SERVE_FRONTEND === "true";
 const port = process.env.PORT || 3000;
-const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173,http://localhost:3000")
+const allowedOrigins = (process.env.CORS_ORIGINS)
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+if (serveFrontend && process.env.RENDER_EXTERNAL_URL) {
+  allowedOrigins.push(new URL(process.env.RENDER_EXTERNAL_URL).origin);
+}
 
 // Middlewares
 app.use(morgan("dev"));
@@ -49,8 +53,7 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(csrfProtection({ allowedOrigins }));
 
-// Test route
-app.get("/", (req, res) => {
+app.get(serveFrontend ? "/healthz" : "/", (req, res) => {
   res.send("API running ✅");
 });
 
@@ -68,6 +71,16 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/consent", healthConsentRoutes);
 app.use("/api/chatbot", chatbotRoutes);
+
+if (serveFrontend) {
+  const dist = path.resolve(__dirname, "../frontend/dist");
+  app.use("/api", (req, res) => res.status(404).json({ message: "Unknown API route" }));
+  app.use(express.static(dist));
+  app.get("/{*path}", (req, res, next) => {
+    if (path.extname(req.path) || !req.accepts("html")) return next();
+    res.sendFile(path.join(dist, "index.html"));
+  });
+}
 
 app.use((err, req, res, next) => {
   console.error("Unhandled API error:", err);

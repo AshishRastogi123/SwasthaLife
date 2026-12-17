@@ -1,0 +1,25 @@
+# Demo only. Use an isolated Atlas M0 database with synthetic records.
+# Python predictions, document storage and the separate chatbot are not provisioned.
+services:
+  - type: web
+    name: swasthalife-demo
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeployTrigger: off
+    buildCommand: npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
+    startCommand: node backend/app.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: SWASTHA_API_URL
+        value: "/"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
