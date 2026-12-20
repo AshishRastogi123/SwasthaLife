@@ -2,7 +2,7 @@ const ChatConversation = require("../models/ChatConversation");
 
 const MAX_QUESTION_LENGTH = 4000;
 const DEFAULT_CONVERSATION_TTL_SECONDS = 1800;
-const CHAT_TIMEOUT_MS = 120000;
+const CHAT_TIMEOUT_MS = 180000;
 const HEALTH_TIMEOUT_MS = 3000;
 
 const serviceConfiguration = () => {
