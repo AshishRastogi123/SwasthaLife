@@ -85,6 +85,9 @@ if (serveFrontend) {
 app.use((err, req, res, next) => {
   console.error("Unhandled API error:", err);
   if (res.headersSent) return next(err);
+  if (err.statusCode) {
+    return res.status(err.statusCode).json({ message: err.message });
+  }
   if (err.type === "entity.too.large") {
     return res.status(413).json({ message: "The request is too large." });
   }

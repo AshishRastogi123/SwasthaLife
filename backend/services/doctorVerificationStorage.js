@@ -9,13 +9,14 @@ const FILE_TYPES = {
 };
 
 const getConfig = () => {
-  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DOCTOR_VERIFICATION_BUCKET } = process.env;
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DOCTOR_VERIFICATION_BUCKET } = process.env;
+  if (!supabaseUrl || !SUPABASE_SERVICE_ROLE_KEY) {
     const error = new Error("Doctor document storage is not configured");
     error.statusCode = 503;
     throw error;
   }
-  const baseUrl = new URL(SUPABASE_URL);
+  const baseUrl = new URL(supabaseUrl.trim().replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, ""));
   if (!["https:", "http:"].includes(baseUrl.protocol)) {
     throw new Error("SUPABASE_URL must use HTTP or HTTPS");
   }
