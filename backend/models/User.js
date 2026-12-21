@@ -114,7 +114,19 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: true,
+      required: false,
+    },
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      select: false,
+    },
+    googleProfile: {
+      name: { type: String, trim: true, maxlength: 120 },
+      email: { type: String, lowercase: true, trim: true },
+      emailVerified: { type: Boolean, default: false },
+      picture: { type: String, maxlength: 2048 },
     },
     role: {
       type: String,
@@ -135,6 +147,11 @@ const userSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
   },
   { timestamps: true }

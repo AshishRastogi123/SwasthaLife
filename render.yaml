@@ -21,9 +21,17 @@ services:
         value: "true"
       - key: CORS_ORIGINS
         value: https://swasthalife.vercel.app
+      - key: FRONTEND_URL
+        value: https://swasthalife.vercel.app
       - key: SWASTHA_API_URL
         value: "/"
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false

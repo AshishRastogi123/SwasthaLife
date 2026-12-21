@@ -102,6 +102,51 @@ SwasthaLife is currently in the launch stage, with a vision to scale across Indi
    npm run preview
    ```
 
+## Google sign-in setup
+
+Google sign-in uses an OIDC authorization-code flow on the Express backend. The backend validates Google's ID token, OIDC nonce, verified email, and PKCE code challenge before creating a session with the existing HTTP-only JWT cookie. Google-only accounts do not receive a password; they can continue to sign in with Google. Email/password accounts remain unchanged. When a verified Google email matches an existing account, that verified identity is linked without changing the existing account role or password.
+
+Google sign-up creates a patient account. Doctor applicants must continue to use the regular registration form so their license and verification document are collected.
+
+### Google Cloud Console
+
+1. Create or select a Google Cloud project and configure the **Google Auth Platform** consent screen. Set the application name, support email, and developer contact; choose the appropriate audience. Add test-user emails while the consent screen is in testing.
+2. Create an OAuth client ID with application type **Web application**.
+3. Add these **Authorized JavaScript origins**:
+   - `http://localhost:5173`
+   - `https://swasthalife.vercel.app`
+4. Add these **Authorized redirect URIs** (the redirect URI must point to the Express API, not necessarily the frontend):
+   - Local: `http://localhost:3000/api/auth/google/callback`
+   - Production: `https://<your-backend-host>/api/auth/google/callback`
+
+   If the API is served on `https://swasthalife.vercel.app`, use `https://swasthalife.vercel.app/api/auth/google/callback`. Otherwise, use the actual API host (for example, the Render service URL). Redirect URIs must match exactly.
+
+### Environment variables
+
+Copy `backend/.env.example` to `backend/.env` and set:
+
+| Variable | Purpose |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | Web OAuth client ID from Google Cloud Console |
+| `GOOGLE_CLIENT_SECRET` | Web OAuth client secret; backend only |
+| `GOOGLE_REDIRECT_URI` | Exact API callback URL registered in Google Cloud |
+| `FRONTEND_URL` | Frontend origin, e.g. `http://localhost:5173` or `https://swasthalife.vercel.app` |
+| `CORS_ORIGINS` | Comma-separated frontend origins allowed by the API |
+
+For local development, the example values assume Express runs at `http://localhost:3000` and Vite at `http://localhost:5173`. Copy `frontend/.env.example` to `frontend/.env` if the frontend and API are on different origins, and set `SWASTHA_API_URL` to the backend origin. In Vercel, set `SWASTHA_API_URL` to the deployed API origin as a build environment variable (do not put OAuth client secrets in Vercel frontend variables). Rebuild/redeploy the frontend after changing it. In the backend deployment, set all four `GOOGLE_*` / `FRONTEND_URL` values to production values and include the Vercel origin in `CORS_ORIGINS`.
+
+The OAuth state and JWT cookies are HTTP-only. Production requires HTTPS; retain `COOKIE_SAME_SITE=none` when the frontend and API are cross-site. The credentials are never sent to or embedded in the frontend.
+
+### Database migration
+
+No data rewrite is required. Existing account documents and password hashes are preserved. Google identity fields are optional, and Google-only users have no password hash. Mongoose defines a sparse unique index on `googleId`; if automatic index creation is disabled in your production database, create it once:
+
+```javascript
+db.users.createIndex({ googleId: 1 }, { unique: true, sparse: true })
+```
+
+Confirm there are no duplicate non-empty `googleId` values before creating the index. No existing records need to be updated.
+
 ## 📖 Usage
 
 1. Navigate to the home page to explore the main features.

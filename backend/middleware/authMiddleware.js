@@ -22,7 +22,7 @@ const authMiddleware = async (req, res, next) => {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.userId).select("_id name email role isActive doctorVerification.status");
+    const user = await User.findById(decoded.userId).select("_id name email role isActive tokenVersion doctorVerification.status");
     if (!user || !user.isActive) {
       await writeAuditLog({
         req,
@@ -34,6 +34,19 @@ const authMiddleware = async (req, res, next) => {
         failureReason: "ACCOUNT_UNAVAILABLE",
       });
       return res.status(401).json({ message: "Unauthorized: Account unavailable" });
+    }
+    if ((decoded.tokenVersion || 0) !== (user.tokenVersion || 0)) {
+      await writeAuditLog({
+        req,
+        actorUserId: user._id,
+        actorRole: user.role,
+        action: "security.unauthorized",
+        resourceType: "API",
+        resourceId: user._id,
+        success: false,
+        failureReason: "REVOKED_SESSION",
+      });
+      return res.status(401).json({ message: "Unauthorized: Session expired" });
     }
     req.user = {
       userId: user._id.toString(),

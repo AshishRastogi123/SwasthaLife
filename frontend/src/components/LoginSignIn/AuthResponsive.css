@@ -20,6 +20,68 @@
   max-width: 100%;
 }
 
+.google-signin-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f1f1f;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.15px;
+  cursor: pointer;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.google-signin-button:hover:not(:disabled) {
+  background: #f8faff;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
+}
+
+.google-signin-button:focus-visible {
+  outline: 3px solid rgba(66, 133, 244, 0.35);
+  outline-offset: 2px;
+}
+
+.google-signin-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.google-signin-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.signup-google-option {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.signup-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  color: #718096;
+  font-size: 0.85rem;
+}
+
+.signup-divider::before,
+.signup-divider::after {
+  height: 1px;
+  flex: 1;
+  background: #e4ecf4;
+  content: "";
+}
+
 @media (max-width: 1199.98px) {
   .auth-intro-panel,
   .auth-form-panel {

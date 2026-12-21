@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import "./AuthResponsive.css";
+import GoogleSignInButton from "./GoogleSignInButton";
 
 function Login() {
   const navigate = useNavigate();
@@ -72,7 +73,7 @@ function Login() {
         ? "/doctor-dashboard"
         : user.role === "ADMIN"
           ? "/admin"
-          : "/";
+          : "/dashboard";
       navigate(
         typeof returnTo === "string" && returnTo.startsWith("/") && !returnTo.startsWith("//")
           ? returnTo
@@ -85,10 +86,6 @@ function Login() {
       submittingRef.current = false;
       setLoading(false);
     }
-  };
-
-  const handleSocialLogin = (provider) => {
-    toast.info(`${provider} sign-in is not available yet.`);
   };
 
   const containerVariants = {
@@ -316,51 +313,12 @@ function Login() {
             </Motion.p>
 
             <Motion.div
-              className="d-flex justify-content-center gap-2 mb-4"
+              className="d-flex justify-content-center mb-4"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 2 }}
             >
-              <Motion.button
-                type="button"
-                className="btn btn-outline-primary btn-sm"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleSocialLogin("facebook")}
-                disabled={loading}
-              >
-                <i className="bi bi-facebook me-1"></i> Facebook
-              </Motion.button>
-              <Motion.button
-                type="button"
-                className="btn btn-outline-info btn-sm"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleSocialLogin("twitter")}
-                disabled={loading}
-              >
-                <i className="bi bi-twitter me-1"></i> Twitter
-              </Motion.button>
-              <Motion.button
-                type="button"
-                className="btn btn-outline-primary btn-sm"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleSocialLogin("linkedin")}
-                disabled={loading}
-              >
-                <i className="bi bi-linkedin me-1"></i> LinkedIn
-              </Motion.button>
-              <Motion.button
-                type="button"
-                className="btn btn-outline-danger btn-sm"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleSocialLogin("google")}
-                disabled={loading}
-              >
-                <i className="bi bi-google me-1"></i> Google
-              </Motion.button>
+              <GoogleSignInButton disabled={loading} />
             </Motion.div>
 
             <Motion.div

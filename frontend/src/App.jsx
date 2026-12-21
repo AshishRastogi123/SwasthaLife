@@ -14,6 +14,7 @@ import SkinHealthDepartment from "./components/DepartmentButtons/SkinHealthDepar
 import ChildHealthServices from "./components/DepartmentButtons/ChildHealthServices.jsx";
 import Login from "./components/LoginSignIn/Login.jsx";
 import Signup from "./components/LoginSignIn/Signup.jsx";
+import GoogleAuthCallback from "./components/LoginSignIn/GoogleAuthCallback.jsx";
 import UserButton from "./components/UserButton";
 import SymptomForm from "./components/form/form";
 import Chatbot from "./components/ChatBot/ChatBot";
@@ -57,6 +58,7 @@ function App() {
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/login" element={<Login />} />
           <Route path="/Signup" element={<Signup />} />
+          <Route path="/auth/callback" element={<GoogleAuthCallback />} />
           <Route path="/BookAppointment" element={<ProtectedRoute roles={["PATIENT"]}><HealthConsentGate><BookAppointment /></HealthConsentGate></ProtectedRoute>} />
           <Route path="/doctor-dashboard" element={<ProtectedRoute roles={["DOCTOR"]}><DoctorDashboard /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute roles={["ADMIN"]}><AdminDashboard /></ProtectedRoute>} />

@@ -1,5 +1,11 @@
 const express = require("express");
-const { signup, login, logout } = require("../controllers/authController");
+const {
+  signup,
+  login,
+  logout,
+  startGoogleAuth,
+  googleAuthCallback,
+} = require("../controllers/authController");
 const authMiddleware = require("../middleware/authMiddleware");
 const csrfProtection = require("../middleware/csrfProtection");
 const parseRegistrationForm = require("../middleware/parseRegistrationForm");
@@ -17,6 +23,8 @@ router.get("/csrf", (req, res) => {
   csrfProtection.setCsrfCookie(res, csrfToken);
   res.status(200).json({ csrfToken });
 });
+router.get("/google", startGoogleAuth);
+router.get("/google/callback", googleAuthCallback);
 const uploadDoctorVerification = getUploadMiddleware();
 router.post("/signup", (req, res, next) => {
   uploadDoctorVerification(req, res, (error) => {

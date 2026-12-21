@@ -10,12 +10,17 @@ const { after, before, test } = require("node:test");
 const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const jwt = require("jsonwebtoken");
+const { OAuth2Client } = require("google-auth-library");
 
 process.env.JWT_SECRET = "integration-test-secret-only";
 process.env.NODE_ENV = "test";
 process.env.SUPABASE_URL = "https://supabase.integration.test";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "integration-test-service-role-key";
 process.env.SUPABASE_DOCTOR_VERIFICATION_BUCKET = "doctor-verification-documents";
+process.env.GOOGLE_CLIENT_ID = "integration-google-client-id";
+process.env.GOOGLE_CLIENT_SECRET = "integration-google-client-secret";
+process.env.GOOGLE_REDIRECT_URI = "http://127.0.0.1:3000/api/auth/google/callback";
+process.env.FRONTEND_URL = "http://localhost:5173";
 
 const originalHttpRequest = http.request;
 const originalFetch = global.fetch;
@@ -370,6 +375,149 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
     });
     assert.equal(invalid.status, 401);
     assert.ok(await AuditLog.exists({ action: "auth.login.failure", actorUserId: fixtures.patient._id }));
+  });
+
+  await t.test("Google OIDC validates state and verified email, creates and safely links accounts", async () => {
+    const originalGetToken = OAuth2Client.prototype.getToken;
+    const originalVerifyIdToken = OAuth2Client.prototype.verifyIdToken;
+    let providerIdentity;
+    OAuth2Client.prototype.getToken = async ({ code, codeVerifier }) => {
+      assert.ok(code);
+      assert.match(codeVerifier, /^[A-Za-z0-9_-]{43}$/);
+      return { tokens: { id_token: "integration-signed-id-token" } };
+    };
+    OAuth2Client.prototype.verifyIdToken = async ({ idToken, audience }) => {
+      assert.equal(idToken, "integration-signed-id-token");
+      assert.equal(audience, process.env.GOOGLE_CLIENT_ID);
+      return { getPayload: () => providerIdentity };
+    };
+
+    const startGoogleFlow = async () => {
+      const response = await fetch(`${baseUrl}/api/auth/google`, { redirect: "manual" });
+      assert.equal(response.status, 302);
+      const authorizationUrl = new URL(response.headers.get("location"));
+      assert.equal(authorizationUrl.origin, "https://accounts.google.com");
+      assert.equal(authorizationUrl.searchParams.get("code_challenge_method"), "S256");
+      assert.match(authorizationUrl.searchParams.get("scope"), /openid/);
+      const cookie = response.headers.get("set-cookie").split(";")[0];
+      const [state, nonce, codeVerifier] = decodeURIComponent(cookie.slice(cookie.indexOf("=") + 1)).split(".");
+      assert.equal(authorizationUrl.searchParams.get("state"), state);
+      assert.equal(authorizationUrl.searchParams.get("nonce"), nonce);
+      return { state, nonce, codeVerifier, cookie };
+    };
+
+    const finishGoogleFlow = async (flow, code) => fetch(
+      `${baseUrl}/api/auth/google/callback?${new URLSearchParams({ state: flow.state, code })}`,
+      { headers: { Cookie: flow.cookie }, redirect: "manual" }
+    );
+
+    try {
+      const invalidStateFlow = await startGoogleFlow();
+      const invalidState = await fetch(
+        `${baseUrl}/api/auth/google/callback?state=invalid&code=provider-code`,
+        { headers: { Cookie: invalidStateFlow.cookie }, redirect: "manual" }
+      );
+      assert.equal(invalidState.status, 303);
+      assert.match(invalidState.headers.get("location"), /google_error=sign_in_failed/);
+
+      const newUserFlow = await startGoogleFlow();
+      providerIdentity = {
+        sub: "google-sub-new-user",
+        email: "google.new@example.test",
+        email_verified: true,
+        name: "Google New User",
+        picture: "https://lh3.googleusercontent.com/profile-photo",
+        nonce: newUserFlow.nonce,
+      };
+      const newUserResponse = await finishGoogleFlow(newUserFlow, "new-user-code");
+      assert.equal(newUserResponse.status, 303);
+      assert.match(newUserResponse.headers.get("location"), /\/auth\/callback$/);
+      const newUser = await User.findOne({ email: providerIdentity.email }).select("+googleId");
+      assert.ok(newUser);
+      assert.equal(newUser.name, "Google New User");
+      assert.equal(newUser.googleId, providerIdentity.sub);
+      assert.equal(newUser.googleProfile.email, providerIdentity.email);
+      assert.equal(newUser.googleProfile.emailVerified, true);
+      assert.equal(newUser.googleProfile.picture, providerIdentity.picture);
+      assert.equal(newUser.role, "PATIENT");
+      assert.equal(newUser.password, undefined);
+      const sessionCookie = newUserResponse.headers.getSetCookie().find((cookie) => cookie.startsWith("token="));
+      assert.ok(sessionCookie);
+      const authenticated = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { Cookie: sessionCookie.split(";")[0] },
+      });
+      assert.equal(authenticated.status, 200);
+      assert.equal((await authenticated.json()).data.id, newUser._id.toString());
+
+      const returningUserFlow = await startGoogleFlow();
+      providerIdentity = {
+        ...providerIdentity,
+        nonce: returningUserFlow.nonce,
+      };
+      const returningUserResponse = await finishGoogleFlow(returningUserFlow, "returning-user-code");
+      assert.equal(returningUserResponse.status, 303);
+      assert.equal(await User.countDocuments({ email: "google.new@example.test" }), 1);
+
+      const linkedFlow = await startGoogleFlow();
+      providerIdentity = {
+        sub: "google-sub-existing-user",
+        email: fixtures.patient.email,
+        email_verified: true,
+        name: "Verified Google Name",
+        picture: "https://lh3.googleusercontent.com/linked-profile",
+        nonce: linkedFlow.nonce,
+      };
+      const linkedResponse = await finishGoogleFlow(linkedFlow, "existing-user-code");
+      assert.equal(linkedResponse.status, 303);
+      const linkedUser = await User.findById(fixtures.patient._id).select("+googleId");
+      assert.equal(linkedUser.googleId, providerIdentity.sub);
+      assert.equal(linkedUser.googleProfile.name, "Verified Google Name");
+      assert.equal(linkedUser.role, "PATIENT");
+      assert.equal(await bcrypt.compare("correct horse battery staple", linkedUser.password), true);
+      await login(fixtures.patient.email);
+
+      const mismatchedNonceFlow = await startGoogleFlow();
+      providerIdentity = {
+        sub: "google-sub-mismatched-nonce",
+        email: "google.bad-nonce@example.test",
+        email_verified: true,
+        nonce: "not-the-oauth-nonce",
+      };
+      const mismatchedNonceResponse = await finishGoogleFlow(mismatchedNonceFlow, "bad-nonce-code");
+      assert.match(mismatchedNonceResponse.headers.get("location"), /google_error=sign_in_failed/);
+      assert.equal(await User.exists({ email: "google.bad-nonce@example.test" }), null);
+
+      const unverifiedFlow = await startGoogleFlow();
+      providerIdentity = {
+        sub: "google-sub-unverified",
+        email: "google.unverified@example.test",
+        email_verified: false,
+        nonce: unverifiedFlow.nonce,
+      };
+      const unverifiedResponse = await finishGoogleFlow(unverifiedFlow, "unverified-code");
+      assert.match(unverifiedResponse.headers.get("location"), /google_error=email_unverified/);
+      assert.equal(await User.exists({ email: "google.unverified@example.test" }), null);
+
+      const collisionUser = await User.create({
+        name: "Already Linked Google User",
+        email: "google.linked@example.test",
+        googleId: "google-sub-linked-elsewhere",
+        role: "PATIENT",
+      });
+      const collisionFlow = await startGoogleFlow();
+      providerIdentity = {
+        sub: collisionUser.googleId,
+        email: fixtures.otherPatient.email,
+        email_verified: true,
+        nonce: collisionFlow.nonce,
+      };
+      const collisionResponse = await finishGoogleFlow(collisionFlow, "collision-code");
+      assert.match(collisionResponse.headers.get("location"), /google_error=account_conflict/);
+      assert.equal((await User.findById(collisionUser._id)).email, "google.linked@example.test");
+    } finally {
+      OAuth2Client.prototype.getToken = originalGetToken;
+      OAuth2Client.prototype.verifyIdToken = originalVerifyIdToken;
+    }
   });
 
   await t.test("profile APIs return and update only the authenticated user's profile", async () => {
@@ -977,5 +1125,13 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
       if (previousServiceToken === undefined) delete process.env.MEDICAL_CHATBOT_TOKEN;
       else process.env.MEDICAL_CHATBOT_TOKEN = previousServiceToken;
     }
+  });
+
+  await t.test("logout revokes the active JWT session and clears authentication cookies", async () => {
+    const response = await request("POST", "/api/auth/logout", fixtures.patientToken);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("set-cookie"), /token=;/);
+    const revokedSession = await request("GET", "/api/auth/me", fixtures.patientToken);
+    assert.equal(revokedSession.status, 401);
   });
 });

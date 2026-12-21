@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { apiRequest } from "../../api";
 import "./AuthResponsive.css";
 import "./SignupWizard.css";
+import GoogleSignInButton from "./GoogleSignInButton";
 
 const STEPS = [
   "Personal Information",
@@ -354,6 +355,13 @@ export default function Signup() {
         </header>
 
         <section className="signup-wizard-card" aria-label="Registration">
+          <div className="signup-google-option">
+            <GoogleSignInButton disabled={submitting} />
+            <p className="text-muted small mt-2 mb-0">
+              Google sign-up creates a patient account. Doctor applications require the registration form below.
+            </p>
+            <div className="signup-divider"><span>or register with email</span></div>
+          </div>
           <RegistrationProgress step={step} onStepClick={(target) => setStep(target)} />
 
           <form onSubmit={step === 4 ? handleSubmit : continueStep} noValidate>
