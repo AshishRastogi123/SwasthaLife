@@ -149,7 +149,7 @@ Confirm there are no duplicate non-empty `googleId` values before creating the i
 
 ## Email verification and password reset
 
-Manual email/password registrations must verify their email before password login. Google accounts are marked verified by the OIDC callback and bypass verification OTPs. Existing users retain access because the new verification field defaults to verified for existing records; new manual signups explicitly start unverified.
+Manual email/password registrations must verify their email before password login. Signup sends the first OTP from the backend as part of account creation and opens the verification screen; if Brevo delivery fails, the page displays the failure and offers resend. Google accounts are marked verified by the OIDC callback and bypass verification OTPs. Existing users retain access because the new verification field defaults to verified for existing records; new manual signups explicitly start unverified.
 
 Set these backend environment variables on Render. Configure the sender address as an authenticated sender in Brevo:
 

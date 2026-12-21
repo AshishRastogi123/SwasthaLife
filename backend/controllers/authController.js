@@ -188,6 +188,76 @@ const saveGoogleIdentity = async (payload) => {
   }
 };
 
+const sendOtpForUser = async (user, purpose) => {
+  const existingOtp = await EmailOtp.findOne({ userId: user._id, purpose });
+  const now = Date.now();
+  if (existingOtp && now - existingOtp.lastSentAt.getTime() < OTP_RESEND_INTERVAL_MS) {
+    const retryAfterSeconds = Math.ceil(
+      (OTP_RESEND_INTERVAL_MS - (now - existingOtp.lastSentAt.getTime())) / 1000
+    );
+    return {
+      sent: false,
+      status: 429,
+      code: "OTP_RESEND_TOO_SOON",
+      retryAfterSeconds,
+      message: `Please wait ${retryAfterSeconds} seconds before requesting another code.`,
+    };
+  }
+
+  const otp = crypto.randomInt(100000, 999999).toString();
+  const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
+  try {
+    await sendOtpEmail({
+      to: user.email,
+      name: user.name,
+      otp,
+      purpose,
+    });
+  } catch (error) {
+    console.error("OTP email delivery failed:", {
+      status: error.status || 0,
+      name: error.name,
+    });
+    return {
+      sent: false,
+      status: 503,
+      code: "EMAIL_DELIVERY_FAILED",
+      message: "We could not send the email right now. Please try again shortly.",
+    };
+  }
+
+  try {
+    await EmailOtp.findOneAndUpdate(
+      { userId: user._id, purpose },
+      {
+        $set: {
+          otpHash,
+          expiresAt: new Date(now + OTP_LIFETIME_MS),
+          lastSentAt: new Date(now),
+          attempts: 0,
+        },
+        $setOnInsert: { userId: user._id, purpose },
+      },
+      { upsert: true, new: true, runValidators: true }
+    );
+  } catch (error) {
+    console.error("OTP record could not be stored:", { name: error.name });
+    return {
+      sent: false,
+      status: 503,
+      code: "OTP_STORAGE_FAILED",
+      message: "Your code could not be prepared. Please use resend to try again.",
+    };
+  }
+
+  return {
+    sent: true,
+    message: purpose === "EMAIL_VERIFICATION"
+      ? "A verification code has been sent to your email."
+      : "If an eligible account exists, a password reset code has been sent.",
+  };
+};
+
 exports.startGoogleAuth = (req, res) => {
   const client = configuredGoogleClient();
   if (!client || !frontendUrl()) {
@@ -376,13 +446,21 @@ exports.signup = async (req, res, next) => {
       }
     }
 
-    res.status(201).json({
-      message: role === "DOCTOR" ? "Signup successful. Your doctor account is pending verification." : "Signup successful",
+    const verificationEmail = await sendOtpForUser(user, "EMAIL_VERIFICATION");
+    const signupMessage = role === "DOCTOR"
+      ? "Signup successful. Your doctor account is pending verification."
+      : "Signup successful";
+    return res.status(201).json({
+      message: verificationEmail.sent
+        ? signupMessage
+        : "Your account was created, but we could not send the verification email. Use the resend option to try again.",
       data: {
         id: user._id.toString(),
         name: user.name,
         email: user.email,
         role: user.role,
+        verificationEmailSent: verificationEmail.sent,
+        verificationMessage: verificationEmail.sent ? "" : verificationEmail.message,
         ...(role === "DOCTOR" ? { verificationStatus: "PENDING" } : {}),
       },
     });
@@ -519,57 +597,16 @@ exports.sendOtp = async (req, res) => {
     return res.status(403).json({ message: "This account is inactive. Contact support for assistance." });
   }
 
-  const existingOtp = await EmailOtp.findOne({ userId: user._id, purpose });
-  const now = Date.now();
-  if (existingOtp && now - existingOtp.lastSentAt.getTime() < OTP_RESEND_INTERVAL_MS) {
-    const retryAfterSeconds = Math.ceil(
-      (OTP_RESEND_INTERVAL_MS - (now - existingOtp.lastSentAt.getTime())) / 1000
-    );
-    return res.status(429).json({
-      code: "OTP_RESEND_TOO_SOON",
-      retryAfterSeconds,
-      message: `Please wait ${retryAfterSeconds} seconds before requesting another code.`,
+  const delivery = await sendOtpForUser(user, purpose);
+  if (!delivery.sent) {
+    return res.status(delivery.status).json({
+      code: delivery.code,
+      ...(delivery.retryAfterSeconds ? { retryAfterSeconds: delivery.retryAfterSeconds } : {}),
+      message: delivery.message,
     });
   }
-
-  const otp = crypto.randomInt(100000, 999999).toString();
-  const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
-  try {
-    await sendOtpEmail({
-      to: user.email,
-      name: user.name,
-      otp,
-      purpose,
-    });
-  } catch (error) {
-    console.error("OTP email delivery failed:", {
-      status: error.status || 0,
-      name: error.name,
-    });
-    return res.status(503).json({
-      code: "EMAIL_DELIVERY_FAILED",
-      message: "We could not send the email right now. Please try again shortly.",
-    });
-  }
-
-  await EmailOtp.findOneAndUpdate(
-    { userId: user._id, purpose },
-    {
-      $set: {
-        otpHash,
-        expiresAt: new Date(now + OTP_LIFETIME_MS),
-        lastSentAt: new Date(now),
-        attempts: 0,
-      },
-      $setOnInsert: { userId: user._id, purpose },
-    },
-    { upsert: true, new: true, runValidators: true }
-  );
-
   return res.status(200).json({
-    message: purpose === "EMAIL_VERIFICATION"
-      ? "A verification code has been sent to your email."
-      : "If an eligible account exists, a password reset code has been sent.",
+    message: delivery.message,
   });
 };
 

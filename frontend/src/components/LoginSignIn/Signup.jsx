@@ -328,13 +328,19 @@ export default function Signup() {
 
     try {
       const result = await apiRequest("/api/auth/signup", { method: "POST", body });
+      const verificationEmailSent = result.data?.verificationEmailSent === true;
       setData(createInitialData());
-      toast.success(data.role === "DOCTOR"
-        ? "Account created. Check your email to verify it and continue with your doctor application."
-        : "Account created. Check your email for a verification code.");
+      toast.info(verificationEmailSent
+        ? "Account created. Check your email for the verification code."
+        : "Account created. Open the verification page to resend your code.");
       navigate("/verify-email", {
         replace: true,
-        state: { email: registrationData.email, startSending: true, registrationMessage: result.message },
+        state: {
+          email: registrationData.email,
+          otpSent: verificationEmailSent,
+          startSending: !verificationEmailSent,
+          verificationError: result.data?.verificationMessage || "",
+        },
       });
     } catch (signupError) {
       setErrors((current) => ({

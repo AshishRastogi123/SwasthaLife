@@ -264,6 +264,7 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
       medicalHistory: { allergies: ["Pollen"] },
     });
     assert.equal(patientSignup.status, 201);
+    assert.equal(patientSignup.body.data.verificationEmailSent, true);
     const patientUser = await User.findOne({ email: "signup.patient@example.test" });
     assert.equal(patientUser.role, "PATIENT");
     assert.equal(patientUser.isEmailVerified, false);
@@ -549,11 +550,6 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
     assert.equal(unverifiedLogin.status, 403);
     assert.equal(unverifiedLogin.body.code, "EMAIL_NOT_VERIFIED");
 
-    const sent = await request("POST", "/api/auth/send-otp", null, {
-      email,
-      purpose: "EMAIL_VERIFICATION",
-    });
-    assert.equal(sent.status, 200);
     const verificationEmail = brevoRequests[brevoRequests.length - 1].body;
     assert.equal(verificationEmail.to[0].email, email);
     assert.equal(verificationEmail.sender.email, process.env.BREVO_SENDER_EMAIL);
@@ -572,6 +568,19 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
       purpose: "EMAIL_VERIFICATION",
     });
     assert.equal(throttled.status, 429);
+
+    const resendUser = await User.create({
+      name: "OTP Resend Endpoint User",
+      email: "otp.resend@example.test",
+      password: await bcrypt.hash("correct horse battery staple", 4),
+      isEmailVerified: false,
+    });
+    const sent = await request("POST", "/api/auth/send-otp", null, {
+      email: resendUser.email,
+      purpose: "EMAIL_VERIFICATION",
+    });
+    assert.equal(sent.status, 200);
+    assert.equal((await EmailOtp.findOne({ userId: resendUser._id })).purpose, "EMAIL_VERIFICATION");
 
     const invalidCode = verificationCode === "000000" ? "000001" : "000000";
     assert.equal((await request("POST", "/api/auth/verify-otp", null, {

@@ -22,10 +22,12 @@ export default function OtpAuth() {
   const [resetToken, setResetToken] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [countdown, setCountdown] = useState(0);
+  const [countdown, setCountdown] = useState(location.state?.otpSent ? 60 : 0);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [error, setError] = useState(location.state?.verificationError || "");
+  const [notice, setNotice] = useState(
+    location.state?.otpSent ? "A verification code has been sent to your email." : ""
+  );
   const initialSendStarted = useRef(false);
 
   const sendOtp = useCallback(async (address = email) => {
