@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
+const EmailOtp = require("../models/EmailOtp");
 const Doctor = require("../models/Doctor");
 const Department = require("../models/Department");
 const { writeAuditLog } = require("../services/auditLogService");
@@ -12,9 +13,14 @@ const {
   deleteDoctorDocument,
 } = require("../services/doctorVerificationStorage");
 const csrfProtection = require("../middleware/csrfProtection");
+const { sendOtpEmail } = require("../utils/sendEmail");
 
 const GOOGLE_STATE_COOKIE = "google_oauth_state";
 const GOOGLE_STATE_MAX_AGE = 10 * 60 * 1000;
+const OTP_LIFETIME_MS = 10 * 60 * 1000;
+const OTP_RESEND_INTERVAL_MS = 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+const OTP_PURPOSES = new Set(["EMAIL_VERIFICATION", "PASSWORD_RESET"]);
 
 const authCookieOptions = () => {
   const sameSite = (
@@ -54,13 +60,14 @@ const frontendUrl = () => {
   }
 };
 
-const redirectGoogleResult = (res, result) => {
+const redirectGoogleResult = (res, result, isNewUser = false) => {
   const origin = frontendUrl();
   if (!origin) {
     return res.status(503).json({ message: "Google sign-in is not configured for this application." });
   }
   const url = new URL("/auth/callback", origin);
   if (result) url.searchParams.set("google_error", result);
+  if (isNewUser) url.searchParams.set("google_signup", "1");
   return res.redirect(303, url.toString());
 };
 
@@ -122,8 +129,9 @@ const saveGoogleIdentity = async (payload) => {
     });
     if (conflictingEmail) return null;
     user.googleProfile = googleProfile;
+    user.isEmailVerified = true;
     await user.save();
-    return user;
+    return { user, isNewUser: false };
   }
 
   user = await User.findOne({ email: normalizedEmail }).select("+googleId");
@@ -139,33 +147,44 @@ const saveGoogleIdentity = async (payload) => {
         _id: user._id,
         $or: [{ googleId: { $exists: false } }, { googleId: null }],
       },
-      { $set: { googleId: payload.sub, googleProfile } },
+      { $set: { googleId: payload.sub, googleProfile, isEmailVerified: true } },
       { new: true, runValidators: true, select: "+googleId" }
     );
-    return user;
+    return user ? { user, isNewUser: false } : null;
   }
 
   try {
-    return await User.create({
+    const newUser = await User.create({
       name: googleProfile.name,
       email: normalizedEmail,
       googleId: payload.sub,
       googleProfile,
+      isEmailVerified: true,
       role: "PATIENT",
     });
+    return { user: newUser, isNewUser: true };
   } catch (error) {
     if (error.code !== 11000) throw error;
 
+    const googleUser = await User.findOne({ googleId: payload.sub }).select("+googleId");
+    if (googleUser && googleUser.email === normalizedEmail) {
+      googleUser.googleProfile = googleProfile;
+      googleUser.isEmailVerified = true;
+      await googleUser.save();
+      return { user: googleUser, isNewUser: false };
+    }
+
     const existing = await User.findOne({ email: normalizedEmail }).select("+googleId");
     if (!existing || (existing.googleId && existing.googleId !== payload.sub)) return null;
-    return User.findOneAndUpdate(
+    const linkedUser = await User.findOneAndUpdate(
       {
         _id: existing._id,
         $or: [{ googleId: { $exists: false } }, { googleId: null }],
       },
-      { $set: { googleId: payload.sub, googleProfile } },
+      { $set: { googleId: payload.sub, googleProfile, isEmailVerified: true } },
       { new: true, runValidators: true, select: "+googleId" }
     );
+    return linkedUser ? { user: linkedUser, isNewUser: false } : null;
   }
 };
 
@@ -246,10 +265,11 @@ exports.googleAuthCallback = async (req, res) => {
       return googleFailure(req, res, "UNVERIFIED_EMAIL", "email_unverified");
     }
 
-    const user = await saveGoogleIdentity(payload);
-    if (!user) {
+    const identity = await saveGoogleIdentity(payload);
+    if (!identity) {
       return googleFailure(req, res, "ACCOUNT_LINK_CONFLICT", "account_conflict");
     }
+    const { user, isNewUser } = identity;
     if (!user.isActive) {
       return googleFailure(req, res, "ACCOUNT_INACTIVE", "account_inactive");
     }
@@ -264,7 +284,7 @@ exports.googleAuthCallback = async (req, res) => {
     });
     issueSession(res, user);
     clearGoogleState(res);
-    return redirectGoogleResult(res);
+    return redirectGoogleResult(res, undefined, isNewUser);
   } catch (error) {
     if (error.code === "ACCOUNT_INACTIVE") {
       return googleFailure(req, res, error.code, "account_inactive");
@@ -314,6 +334,7 @@ exports.signup = async (req, res, next) => {
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
+      isEmailVerified: false,
       phone: phone?.trim() || undefined,
       role,
       profile: Object.fromEntries(
@@ -422,6 +443,23 @@ exports.login = async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
+    if (!user.isEmailVerified) {
+      await writeAuditLog({
+        req,
+        actorUserId: user._id,
+        actorRole: user.role,
+        action: "auth.login.failure",
+        resourceType: "AUTH",
+        resourceId: user._id,
+        success: false,
+        failureReason: "EMAIL_NOT_VERIFIED",
+      });
+      return res.status(403).json({
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Verify your email address before signing in.",
+      });
+    }
+
     const token = issueSession(res, user);
 
     await writeAuditLog({
@@ -447,6 +485,211 @@ exports.login = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: "Server error" });
   }
+};
+
+exports.sendOtp = async (req, res) => {
+  const { email, purpose } = req.body || {};
+  if (
+    typeof email !== "string" ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+    !OTP_PURPOSES.has(purpose)
+  ) {
+    return res.status(400).json({ message: "A valid email and OTP purpose are required." });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail }).select("+googleId +password");
+  if (purpose === "EMAIL_VERIFICATION") {
+    if (!user) return res.status(404).json({ message: "No account was found for this email." });
+    if (user.googleId || user.isEmailVerified) {
+      return res.status(409).json({
+        code: user.googleId ? "GOOGLE_ACCOUNT_VERIFIED" : "EMAIL_ALREADY_VERIFIED",
+        message: user.googleId
+          ? "Google accounts are already verified and do not need an email code."
+          : "This email address is already verified.",
+      });
+    }
+  } else if (!user || !user.password || !user.isActive) {
+    return res.status(200).json({
+      message: "If an eligible account exists, a password reset code has been sent.",
+    });
+  }
+
+  if (purpose === "EMAIL_VERIFICATION" && !user.isActive) {
+    return res.status(403).json({ message: "This account is inactive. Contact support for assistance." });
+  }
+
+  const existingOtp = await EmailOtp.findOne({ userId: user._id, purpose });
+  const now = Date.now();
+  if (existingOtp && now - existingOtp.lastSentAt.getTime() < OTP_RESEND_INTERVAL_MS) {
+    const retryAfterSeconds = Math.ceil(
+      (OTP_RESEND_INTERVAL_MS - (now - existingOtp.lastSentAt.getTime())) / 1000
+    );
+    return res.status(429).json({
+      code: "OTP_RESEND_TOO_SOON",
+      retryAfterSeconds,
+      message: `Please wait ${retryAfterSeconds} seconds before requesting another code.`,
+    });
+  }
+
+  const otp = crypto.randomInt(100000, 999999).toString();
+  const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
+  try {
+    await sendOtpEmail({
+      to: user.email,
+      name: user.name,
+      otp,
+      purpose,
+    });
+  } catch (error) {
+    console.error("OTP email delivery failed:", {
+      status: error.status || 0,
+      name: error.name,
+    });
+    return res.status(503).json({
+      code: "EMAIL_DELIVERY_FAILED",
+      message: "We could not send the email right now. Please try again shortly.",
+    });
+  }
+
+  await EmailOtp.findOneAndUpdate(
+    { userId: user._id, purpose },
+    {
+      $set: {
+        otpHash,
+        expiresAt: new Date(now + OTP_LIFETIME_MS),
+        lastSentAt: new Date(now),
+        attempts: 0,
+      },
+      $setOnInsert: { userId: user._id, purpose },
+    },
+    { upsert: true, new: true, runValidators: true }
+  );
+
+  return res.status(200).json({
+    message: purpose === "EMAIL_VERIFICATION"
+      ? "A verification code has been sent to your email."
+      : "If an eligible account exists, a password reset code has been sent.",
+  });
+};
+
+exports.verifyOtp = async (req, res) => {
+  const { email, purpose, otp } = req.body || {};
+  if (
+    typeof email !== "string" ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+    !OTP_PURPOSES.has(purpose) ||
+    typeof otp !== "string" ||
+    !/^\d{6}$/.test(otp)
+  ) {
+    return res.status(400).json({ message: "Enter a valid email address and six-digit code." });
+  }
+
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+googleId +password");
+  if (!user) return res.status(400).json({ message: "The code is invalid or has expired." });
+  if (purpose === "EMAIL_VERIFICATION" && (user.googleId || user.isEmailVerified)) {
+    return res.status(409).json({ message: "This account does not require email verification." });
+  }
+  if (purpose === "PASSWORD_RESET" && (!user.password || !user.isActive)) {
+    return res.status(400).json({ message: "The code is invalid or has expired." });
+  }
+
+  const record = await EmailOtp.findOne({ userId: user._id, purpose }).select("+otpHash");
+  if (!record || record.expiresAt <= new Date()) {
+    if (record) await EmailOtp.deleteOne({ _id: record._id });
+    return res.status(400).json({ message: "The code is invalid or has expired." });
+  }
+
+  const suppliedHash = crypto.createHash("sha256").update(otp).digest();
+  const expectedHash = Buffer.from(record.otpHash, "hex");
+  if (
+    suppliedHash.length !== expectedHash.length ||
+    !crypto.timingSafeEqual(suppliedHash, expectedHash)
+  ) {
+    if (record.attempts + 1 >= OTP_MAX_ATTEMPTS) {
+      await EmailOtp.deleteOne({ _id: record._id });
+    } else {
+      await EmailOtp.updateOne({ _id: record._id }, { $inc: { attempts: 1 } });
+    }
+    return res.status(400).json({ message: "The code is invalid or has expired." });
+  }
+
+  const consumedRecord = await EmailOtp.findOneAndDelete({
+    _id: record._id,
+    otpHash: record.otpHash,
+    expiresAt: { $gt: new Date() },
+  });
+  if (!consumedRecord) {
+    return res.status(400).json({ message: "The code is invalid or has expired." });
+  }
+
+  if (purpose === "EMAIL_VERIFICATION") {
+    user.isEmailVerified = true;
+    await user.save();
+    return res.status(200).json({ message: "Email address verified successfully." });
+  }
+
+  const updatedUser = await User.findByIdAndUpdate(
+    user._id,
+    { $inc: { passwordResetVersion: 1 } },
+    { new: true, select: "passwordResetVersion" }
+  );
+  const resetToken = jwt.sign(
+    {
+      userId: user._id.toString(),
+      purpose: "PASSWORD_RESET",
+      resetVersion: updatedUser.passwordResetVersion,
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: "10m" }
+  );
+  return res.status(200).json({
+    message: "Code verified. You can now set a new password.",
+    resetToken,
+  });
+};
+
+exports.resetPassword = async (req, res) => {
+  const { resetToken, password } = req.body || {};
+  if (typeof resetToken !== "string" || typeof password !== "string" || password.length < 8) {
+    return res.status(400).json({ message: "A valid reset token and password of at least 8 characters are required." });
+  }
+
+  let claims;
+  try {
+    claims = jwt.verify(resetToken, process.env.JWT_SECRET);
+  } catch (error) {
+    return res.status(401).json({
+      code: "INVALID_RESET_TOKEN",
+      message: error.name === "TokenExpiredError"
+        ? "The password reset link has expired. Request a new code."
+        : "The password reset token is invalid.",
+    });
+  }
+
+  if (
+    claims.purpose !== "PASSWORD_RESET" ||
+    typeof claims.userId !== "string" ||
+    !Number.isInteger(claims.resetVersion)
+  ) {
+    return res.status(401).json({ message: "The password reset token is invalid." });
+  }
+
+  const user = await User.findById(claims.userId).select("+password");
+  if (
+    !user ||
+    !user.isActive ||
+    !user.password ||
+    (user.passwordResetVersion || 0) !== claims.resetVersion
+  ) {
+    return res.status(401).json({ message: "The password reset token is invalid or has already been used." });
+  }
+
+  user.password = await bcrypt.hash(password, 10);
+  user.passwordResetVersion = (user.passwordResetVersion || 0) + 1;
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  await user.save();
+  return res.status(200).json({ message: "Your password has been reset. You can now sign in." });
 };
 
 exports.logout = async (req, res) => {

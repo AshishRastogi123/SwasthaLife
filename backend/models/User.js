@@ -148,6 +148,15 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isEmailVerified: {
+      type: Boolean,
+      default: true,
+    },
+    passwordResetVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     tokenVersion: {
       type: Number,
       default: 0,

@@ -330,9 +330,12 @@ export default function Signup() {
       const result = await apiRequest("/api/auth/signup", { method: "POST", body });
       setData(createInitialData());
       toast.success(data.role === "DOCTOR"
-        ? "Account created. Your doctor application is pending verification."
-        : "Account created. Please sign in.");
-      navigate("/login", { replace: true, state: { registrationMessage: result.message } });
+        ? "Account created. Check your email to verify it and continue with your doctor application."
+        : "Account created. Check your email for a verification code.");
+      navigate("/verify-email", {
+        replace: true,
+        state: { email: registrationData.email, startSending: true, registrationMessage: result.message },
+      });
     } catch (signupError) {
       setErrors((current) => ({
         ...current,

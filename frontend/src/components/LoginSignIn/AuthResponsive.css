@@ -82,6 +82,73 @@
   content: "";
 }
 
+.otp-auth-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.1), transparent 34%),
+    linear-gradient(135deg, #f3f8ff 0%, #fbfdff 52%, #f2faf8 100%);
+}
+
+.otp-auth-card {
+  width: min(100%, 460px);
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid #e4ecf4;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 22px 65px rgba(27, 55, 94, 0.1);
+}
+
+.otp-auth-brand {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #1557b0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.otp-auth-brand span {
+  color: #18a889;
+}
+
+.otp-auth-card h1 {
+  margin-bottom: 8px;
+  color: #1b3150;
+  font-size: clamp(1.5rem, 5vw, 1.9rem);
+  font-weight: 750;
+}
+
+.otp-auth-intro {
+  margin-bottom: 24px;
+  color: #65748b;
+}
+
+.otp-auth-card .form-control {
+  min-height: 46px;
+  border-color: #d7e1ed;
+}
+
+.otp-auth-card .btn-primary {
+  min-height: 44px;
+  border-color: #2164bf;
+  background: #2164bf;
+}
+
+.otp-auth-code {
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.45em;
+}
+
+.otp-auth-resend {
+  margin-top: 16px;
+  text-align: center;
+}
+
 @media (max-width: 1199.98px) {
   .auth-intro-panel,
   .auth-form-panel {

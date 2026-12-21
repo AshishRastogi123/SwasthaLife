@@ -22,6 +22,16 @@ const authMiddleware = async (req, res, next) => {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.purpose) {
+      await writeAuditLog({
+        req,
+        action: "security.unauthorized",
+        resourceType: "API",
+        success: false,
+        failureReason: "WRONG_TOKEN_PURPOSE",
+      });
+      return res.status(401).json({ message: "Unauthorized: Invalid token purpose" });
+    }
     const user = await User.findById(decoded.userId).select("_id name email role isActive tokenVersion doctorVerification.status");
     if (!user || !user.isActive) {
       await writeAuditLog({

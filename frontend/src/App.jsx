@@ -15,6 +15,7 @@ import ChildHealthServices from "./components/DepartmentButtons/ChildHealthServi
 import Login from "./components/LoginSignIn/Login.jsx";
 import Signup from "./components/LoginSignIn/Signup.jsx";
 import GoogleAuthCallback from "./components/LoginSignIn/GoogleAuthCallback.jsx";
+import OtpAuth from "./components/LoginSignIn/OtpAuth.jsx";
 import UserButton from "./components/UserButton";
 import SymptomForm from "./components/form/form";
 import Chatbot from "./components/ChatBot/ChatBot";
@@ -59,6 +60,8 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/Signup" element={<Signup />} />
           <Route path="/auth/callback" element={<GoogleAuthCallback />} />
+          <Route path="/verify-email" element={<OtpAuth />} />
+          <Route path="/forgot-password" element={<OtpAuth />} />
           <Route path="/BookAppointment" element={<ProtectedRoute roles={["PATIENT"]}><HealthConsentGate><BookAppointment /></HealthConsentGate></ProtectedRoute>} />
           <Route path="/doctor-dashboard" element={<ProtectedRoute roles={["DOCTOR"]}><DoctorDashboard /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute roles={["ADMIN"]}><AdminDashboard /></ProtectedRoute>} />

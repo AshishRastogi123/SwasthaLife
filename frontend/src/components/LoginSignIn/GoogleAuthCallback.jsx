@@ -16,6 +16,7 @@ export default function GoogleAuthCallback() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const providerError = searchParams.get("google_error");
+  const isNewGoogleSignup = searchParams.get("google_signup") === "1";
   const [error, setError] = useState(ERROR_MESSAGES[providerError] || "");
 
   useEffect(() => {
@@ -27,15 +28,17 @@ export default function GoogleAuthCallback() {
         setError("Google sign-in could not establish a session. Please try again.");
         return;
       }
-      const destination = user.role === "DOCTOR"
-        ? "/doctor-dashboard"
-        : user.role === "ADMIN"
-          ? "/admin"
-          : "/dashboard";
+      const destination = isNewGoogleSignup && user.role === "PATIENT"
+        ? "/"
+        : user.role === "DOCTOR"
+          ? "/doctor-dashboard"
+          : user.role === "ADMIN"
+            ? "/admin"
+            : "/dashboard";
       navigate(destination, { replace: true });
     });
     return () => controller.abort();
-  }, [navigate, providerError, refreshSession]);
+  }, [isNewGoogleSignup, navigate, providerError, refreshSession]);
 
   return (
     <main className="container min-vh-100 d-flex flex-column align-items-center justify-content-center py-5">

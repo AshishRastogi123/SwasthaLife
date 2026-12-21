@@ -21,12 +21,20 @@ process.env.GOOGLE_CLIENT_ID = "integration-google-client-id";
 process.env.GOOGLE_CLIENT_SECRET = "integration-google-client-secret";
 process.env.GOOGLE_REDIRECT_URI = "http://127.0.0.1:3000/api/auth/google/callback";
 process.env.FRONTEND_URL = "http://localhost:5173";
+process.env.BREVO_API_KEY = "integration-brevo-api-key";
+process.env.BREVO_SENDER_EMAIL = "swasthalife@example.test";
+process.env.BREVO_SENDER_NAME = "SwasthaLife Test";
 
 const originalHttpRequest = http.request;
 const originalFetch = global.fetch;
 const supabaseRequests = [];
+const brevoRequests = [];
 global.fetch = async (input, options = {}) => {
   const url = typeof input === "string" ? input : input.url;
+  if (url === "https://api.brevo.com/v3/smtp/email") {
+    brevoRequests.push({ url, options, body: JSON.parse(options.body) });
+    return new Response(null, { status: 201 });
+  }
   if (url.startsWith(process.env.SUPABASE_URL)) {
     supabaseRequests.push({ url, options });
     if (url.includes("/sign/")) {
@@ -86,6 +94,7 @@ http.request = function mockPredictionService(options, callback) {
 
 const app = require("../app");
 const User = require("../models/User");
+const EmailOtp = require("../models/EmailOtp");
 const Doctor = require("../models/Doctor");
 const Department = require("../models/Department");
 const Appointment = require("../models/Appointment");
@@ -257,6 +266,7 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
     assert.equal(patientSignup.status, 201);
     const patientUser = await User.findOne({ email: "signup.patient@example.test" });
     assert.equal(patientUser.role, "PATIENT");
+    assert.equal(patientUser.isEmailVerified, false);
     assert.equal(patientUser.profile.gender, "Female");
     assert.equal(patientUser.healthProfile.heightCm, 165);
     assert.deepEqual(patientUser.medicalHistory.allergies, ["Pollen"]);
@@ -292,6 +302,7 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
     const doctorUser = await User.findOne({ email: "signup.doctor@example.test" });
     const doctorProfile = await Doctor.findOne({ userId: doctorUser._id });
     assert.equal(doctorUser.role, "DOCTOR");
+    assert.equal(doctorUser.isEmailVerified, false);
     assert.equal(doctorUser.doctorVerification.status, "PENDING");
     assert.equal(doctorUser.doctorVerification.document.mimeType, "application/pdf");
     assert.notEqual(doctorUser.password, "correct horse battery staple");
@@ -300,6 +311,7 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
     assert.equal(doctorSignup.body.data.doctorVerification, undefined);
     assert.equal(doctorProfile.departmentId.toString(), fixtures.department.id);
 
+    await User.updateOne({ _id: doctorUser._id }, { $set: { isEmailVerified: true } });
     const doctorToken = await login("signup.doctor@example.test");
     const pendingDashboard = await request("GET", "/api/doctors/me/dashboard", doctorToken);
     assert.equal(pendingDashboard.status, 403);
@@ -431,7 +443,7 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
       };
       const newUserResponse = await finishGoogleFlow(newUserFlow, "new-user-code");
       assert.equal(newUserResponse.status, 303);
-      assert.match(newUserResponse.headers.get("location"), /\/auth\/callback$/);
+      assert.match(newUserResponse.headers.get("location"), /\/auth\/callback\?google_signup=1$/);
       const newUser = await User.findOne({ email: providerIdentity.email }).select("+googleId");
       assert.ok(newUser);
       assert.equal(newUser.name, "Google New User");
@@ -440,6 +452,7 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
       assert.equal(newUser.googleProfile.emailVerified, true);
       assert.equal(newUser.googleProfile.picture, providerIdentity.picture);
       assert.equal(newUser.role, "PATIENT");
+      assert.equal(newUser.isEmailVerified, true);
       assert.equal(newUser.password, undefined);
       const sessionCookie = newUserResponse.headers.getSetCookie().find((cookie) => cookie.startsWith("token="));
       assert.ok(sessionCookie);
@@ -518,6 +531,118 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
       OAuth2Client.prototype.getToken = originalGetToken;
       OAuth2Client.prototype.verifyIdToken = originalVerifyIdToken;
     }
+  });
+
+  await t.test("email OTP verification and password reset use one-time hashed codes", async () => {
+    const email = "otp.verification@example.test";
+    const signup = await request("POST", "/api/auth/signup", null, {
+      name: "OTP Verification User",
+      email,
+      password: "correct horse battery staple",
+      confirmPassword: "correct horse battery staple",
+    });
+    assert.equal(signup.status, 201, JSON.stringify(signup.body));
+    const unverifiedLogin = await request("POST", "/api/auth/login", null, {
+      email,
+      password: "correct horse battery staple",
+    });
+    assert.equal(unverifiedLogin.status, 403);
+    assert.equal(unverifiedLogin.body.code, "EMAIL_NOT_VERIFIED");
+
+    const sent = await request("POST", "/api/auth/send-otp", null, {
+      email,
+      purpose: "EMAIL_VERIFICATION",
+    });
+    assert.equal(sent.status, 200);
+    const verificationEmail = brevoRequests[brevoRequests.length - 1].body;
+    assert.equal(verificationEmail.to[0].email, email);
+    assert.equal(verificationEmail.sender.email, process.env.BREVO_SENDER_EMAIL);
+    const verificationCode = verificationEmail.textContent.match(/: (\d{6})\n/)[1];
+    const verificationRecord = await EmailOtp.findOne({
+      userId: signup.body.data.id,
+      purpose: "EMAIL_VERIFICATION",
+    }).select("+otpHash");
+    assert.ok(verificationRecord);
+    assert.match(verificationRecord.otpHash, /^[a-f0-9]{64}$/);
+    assert.notEqual(verificationRecord.otpHash, verificationCode);
+    assert.ok(verificationRecord.expiresAt > new Date(Date.now() + 9 * 60 * 1000));
+
+    const throttled = await request("POST", "/api/auth/send-otp", null, {
+      email,
+      purpose: "EMAIL_VERIFICATION",
+    });
+    assert.equal(throttled.status, 429);
+
+    const invalidCode = verificationCode === "000000" ? "000001" : "000000";
+    assert.equal((await request("POST", "/api/auth/verify-otp", null, {
+      email,
+      purpose: "EMAIL_VERIFICATION",
+      otp: invalidCode,
+    })).status, 400);
+    const verified = await request("POST", "/api/auth/verify-otp", null, {
+      email,
+      purpose: "EMAIL_VERIFICATION",
+      otp: verificationCode,
+    });
+    assert.equal(verified.status, 200);
+    assert.equal(await EmailOtp.exists({ _id: verificationRecord._id }), null);
+    assert.equal((await User.findById(signup.body.data.id)).isEmailVerified, true);
+    assert.equal((await login(email)).length > 0, true);
+
+    const googleEmail = "google.new@example.test";
+    const emailCountBeforeGoogleRequests = brevoRequests.length;
+    const googleVerification = await request("POST", "/api/auth/send-otp", null, {
+      email: googleEmail,
+      purpose: "EMAIL_VERIFICATION",
+    });
+    assert.equal(googleVerification.status, 409);
+    const googlePasswordReset = await request("POST", "/api/auth/send-otp", null, {
+      email: googleEmail,
+      purpose: "PASSWORD_RESET",
+    });
+    assert.equal(googlePasswordReset.status, 200);
+    assert.equal(brevoRequests.length, emailCountBeforeGoogleRequests);
+
+    const resetEmail = "otp.password-reset@example.test";
+    const resetUser = await User.create({
+      name: "Password Reset User",
+      email: resetEmail,
+      password: await bcrypt.hash("old password value", 4),
+      isEmailVerified: true,
+    });
+    const resetRequest = await request("POST", "/api/auth/send-otp", null, {
+      email: resetEmail,
+      purpose: "PASSWORD_RESET",
+    });
+    assert.equal(resetRequest.status, 200);
+    const resetCode = brevoRequests[brevoRequests.length - 1].body.textContent.match(/: (\d{6})\n/)[1];
+    const resetRecord = await EmailOtp.findOne({
+      userId: resetUser._id,
+      purpose: "PASSWORD_RESET",
+    }).select("+otpHash");
+    assert.ok(resetRecord);
+    const verifiedReset = await request("POST", "/api/auth/verify-otp", null, {
+      email: resetEmail,
+      purpose: "PASSWORD_RESET",
+      otp: resetCode,
+    });
+    assert.equal(verifiedReset.status, 200);
+    assert.equal(typeof verifiedReset.body.resetToken, "string");
+    assert.equal(await EmailOtp.exists({ _id: resetRecord._id }), null);
+    assert.equal((await request("GET", "/api/auth/me", verifiedReset.body.resetToken)).status, 401);
+
+    const reset = await request("POST", "/api/auth/reset-password", null, {
+      resetToken: verifiedReset.body.resetToken,
+      password: "new secure password",
+    });
+    assert.equal(reset.status, 200);
+    const savedResetUser = await User.findById(resetUser._id);
+    assert.equal(await bcrypt.compare("new secure password", savedResetUser.password), true);
+    const replay = await request("POST", "/api/auth/reset-password", null, {
+      resetToken: verifiedReset.body.resetToken,
+      password: "another secure password",
+    });
+    assert.equal(replay.status, 401);
   });
 
   await t.test("profile APIs return and update only the authenticated user's profile", async () => {

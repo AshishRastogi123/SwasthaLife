@@ -7,6 +7,9 @@ const AUTH_PATHS_WITHOUT_SESSION_EXPIRY = [
   "/api/auth/signup",
   "/api/auth/me",
   "/api/auth/logout",
+  "/api/auth/send-otp",
+  "/api/auth/verify-otp",
+  "/api/auth/reset-password",
 ];
 
 const STATUS_MESSAGES = {
@@ -113,11 +116,19 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) {
     const csrfFailure = response.status === 403 && body?.message?.includes("Request could not be verified");
     const isLoginFailure = response.status === 401 && path.startsWith("/api/auth/login");
+    const isOtpRequest = [
+      "/api/auth/send-otp",
+      "/api/auth/verify-otp",
+      "/api/auth/reset-password",
+    ].some((authPath) => path.startsWith(authPath));
+    const isEmailVerificationRequired = body?.code === "EMAIL_NOT_VERIFIED";
     const message = csrfFailure
       ? "Your secure request token expired. Please try again."
       : isLoginFailure
         ? "Email or password is incorrect."
-      : STATUS_MESSAGES[response.status] || "The request could not be completed. Please try again.";
+        : (isOtpRequest || isEmailVerificationRequired) && body?.message
+          ? body.message
+          : STATUS_MESSAGES[response.status] || "The request could not be completed. Please try again.";
     if (
       response.status === 401 &&
       !AUTH_PATHS_WITHOUT_SESSION_EXPIRY.some((authPath) => path.startsWith(authPath))
@@ -126,7 +137,7 @@ export async function apiRequest(path, options = {}) {
     }
     throw new ApiError(message, {
       status: response.status,
-      code: csrfFailure ? "CSRF_INVALID" : `HTTP_${response.status}`,
+      code: csrfFailure ? "CSRF_INVALID" : body?.code || `HTTP_${response.status}`,
     });
   }
   return body;

@@ -81,6 +81,13 @@ function Login() {
         { replace: true }
       );
     } catch (loginError) {
+      if (loginError.code === "EMAIL_NOT_VERIFIED") {
+        navigate("/verify-email", {
+          replace: true,
+          state: { email: data.email.trim(), startSending: true },
+        });
+        return;
+      }
       setError((current) => ({ ...current, form: loginError.message || "Unable to sign in. Please try again." }));
     } finally {
       submittingRef.current = false;

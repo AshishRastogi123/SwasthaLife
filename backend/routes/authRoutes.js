@@ -5,6 +5,9 @@ const {
   logout,
   startGoogleAuth,
   googleAuthCallback,
+  sendOtp,
+  verifyOtp,
+  resetPassword,
 } = require("../controllers/authController");
 const authMiddleware = require("../middleware/authMiddleware");
 const csrfProtection = require("../middleware/csrfProtection");
@@ -25,6 +28,9 @@ router.get("/csrf", (req, res) => {
 });
 router.get("/google", startGoogleAuth);
 router.get("/google/callback", googleAuthCallback);
+router.post("/send-otp", sendOtp);
+router.post("/verify-otp", verifyOtp);
+router.post("/reset-password", resetPassword);
 const uploadDoctorVerification = getUploadMiddleware();
 router.post("/signup", (req, res, next) => {
   uploadDoctorVerification(req, res, (error) => {

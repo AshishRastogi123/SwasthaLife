@@ -147,6 +147,22 @@ db.users.createIndex({ googleId: 1 }, { unique: true, sparse: true })
 
 Confirm there are no duplicate non-empty `googleId` values before creating the index. No existing records need to be updated.
 
+## Email verification and password reset
+
+Manual email/password registrations must verify their email before password login. Google accounts are marked verified by the OIDC callback and bypass verification OTPs. Existing users retain access because the new verification field defaults to verified for existing records; new manual signups explicitly start unverified.
+
+Set these backend environment variables on Render. Configure the sender address as an authenticated sender in Brevo:
+
+```env
+BREVO_API_KEY=your-brevo-api-key
+BREVO_SENDER_EMAIL=verified-sender@example.com
+BREVO_SENDER_NAME=SwasthaLife
+```
+
+Brevo delivery uses its HTTP API, not SMTP. OTPs are stored only as SHA-256 hashes, expire in ten minutes, allow five verification attempts, and can be resent after 60 seconds. OTP records are deleted on successful use and MongoDB's TTL index removes expired records. New `EmailOtp` collections and indexes are created by Mongoose; for deployments that disable automatic index creation, run `db.emailotps.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })` and `db.emailotps.createIndex({ userId: 1, purpose: 1 }, { unique: true })`. No existing user data migration is required.
+
+Routes: `POST /api/auth/send-otp` takes `{ "email": "...", "purpose": "EMAIL_VERIFICATION"|"PASSWORD_RESET" }`; `POST /api/auth/verify-otp` takes `{ "email": "...", "purpose": "...", "otp": "123456" }`; a password-reset verification returns a short-lived `resetToken`; `POST /api/auth/reset-password` takes `{ "resetToken": "...", "password": "..." }`.
+
 ## 📖 Usage
 
 1. Navigate to the home page to explore the main features.
