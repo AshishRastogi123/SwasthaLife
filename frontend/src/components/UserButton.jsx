@@ -4,7 +4,6 @@ import { apiRequest } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { useUserProfile } from "../hooks/useUserProfile";
 import Navbar from "./Navbar";
-import Footer from "./Footer";
 import "./PatientActions.css";
 
 const dateLabel = (value) => {
@@ -220,19 +219,18 @@ export default function UserButton() {
             <div className="dashboard-panel__heading">
               <div>
                 <p className="dashboard-panel__eyebrow">GET STARTED</p>
-                <h2>Quick actions</h2>
+                <h2>Health tools</h2>
               </div>
             </div>
             <div className="dashboard-actions">
-              <Link to="/form"><i className="bi bi-clipboard2-pulse" aria-hidden="true" /><span>Start a health assessment</span><b aria-hidden="true">→</b></Link>
-              <Link to="/doctors"><i className="bi bi-person-heart" aria-hidden="true" /><span>Find a doctor</span><b aria-hidden="true">→</b></Link>
-              <Link to="/health-library"><i className="bi bi-journal-medical" aria-hidden="true" /><span>Explore health library</span><b aria-hidden="true">→</b></Link>
-              <Link to="/chatbot"><i className="bi bi-chat-dots" aria-hidden="true" /><span>Ask the health assistant</span><b aria-hidden="true">→</b></Link>
+              <Link to="/form"><i className="bi bi-clipboard2-pulse" aria-hidden="true" /><span>Fill Your Data</span><b aria-hidden="true">→</b></Link>
+              <Link to="/department"><i className="bi bi-hospital" aria-hidden="true" /><span>Our Departments</span><b aria-hidden="true">→</b></Link>
+              <Link to="/chatbot"><i className="bi bi-chat-dots" aria-hidden="true" /><span>Use Our Chatbot</span><b aria-hidden="true">→</b></Link>
+              <Link to="/health-history"><i className="bi bi-clock-history" aria-hidden="true" /><span>Health History</span><b aria-hidden="true">→</b></Link>
             </div>
           </section>
         </div>
       </main>
-      <Footer />
     </>
   );
 }

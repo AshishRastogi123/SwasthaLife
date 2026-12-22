@@ -10,7 +10,7 @@ const links = [
 
 export default function MobileBottomNav() {
   const { pathname } = useLocation();
-  if (["/login", "/Signup", "/verify-email", "/forgot-password"].includes(pathname)) return null;
+  if (["/login", "/Signup", "/verify-email", "/forgot-password", "/dashboard"].includes(pathname)) return null;
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
