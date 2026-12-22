@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import "./Navbar.css";
-import logo from "./Images/LogoFinal.png";
-import newlog from "./swastha.png";
+import logo from "./Images/LogoFinal.webp";
+import newlog from "./swastha.webp";
 import { apiRequest } from "../api";
 import { useAuth } from "../auth/AuthContext";
 

@@ -1,7 +1,7 @@
 
 import React from "react";
 import "./VisionMission.css";
-import visionGif from "./Images/vision.gif";
+import visionGif from "./Images/vision.webp";
 
 
 const VisionMission = () => (
@@ -23,7 +23,7 @@ const VisionMission = () => (
         </ul>
       </div>
       <div className="vision-mission-image">
-  <img src={visionGif} alt="Vision" className="vision-gif" />
+  <img src={visionGif} alt="Vision and mission illustration" className="vision-gif" loading="lazy" decoding="async" />
       </div>
     </div>
   </section>

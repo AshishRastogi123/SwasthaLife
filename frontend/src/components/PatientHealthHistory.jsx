@@ -50,10 +50,19 @@ export default function PatientHealthHistory() {
         <h1 className="text-primary mb-2">Health history</h1>
         <p className="text-muted mb-4">Your saved assessments, appointments, emergency requests, and permitted clinical reviews.</p>
         <MedicalDisclaimer />
-        {error && <div className="alert alert-danger">{error}</div>}
-        {loading ? <div className="alert alert-light border">Loading health history...</div> : events.length === 0 ? (
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            {error}
+            <button type="button" className="btn btn-outline-danger btn-sm ms-3" onClick={() => loadHistory(pagination.page)}>Retry</button>
+          </div>
+        )}
+        {loading ? (
+          <div className="history-skeleton" role="status" aria-label="Loading health history">
+            {[1, 2, 3].map((item) => <span key={item} />)}
+          </div>
+        ) : !error && events.length === 0 ? (
           <div className="alert alert-light border">No health history records found yet.</div>
-        ) : (
+        ) : !error && (
           <div className="timeline">
             {events.map((event) => (
               <article className="card shadow-sm mb-3" key={event.id}>
@@ -97,7 +106,7 @@ export default function PatientHealthHistory() {
             ))}
           </div>
         )}
-        {!loading && pagination.pages > 1 && (
+        {!loading && !error && pagination.pages > 1 && (
           <div className="d-flex justify-content-between align-items-center mt-4">
             <button className="btn btn-outline-primary" disabled={pagination.page <= 1} onClick={() => loadHistory(pagination.page - 1)}>Previous</button>
             <span>Page {pagination.page} of {pagination.pages}</span>

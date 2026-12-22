@@ -2,10 +2,11 @@ import { motion as Motion } from "framer-motion";
 import React from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./Team.css";
-import ashish from "./Images/Team/Ashish.png";
-import Hardik1 from "./Images/Team/Hardik1.jpg";
-import Tiwari from "./Images/Team/Tiwari.jpg";
-import manju from "./Images/Team/manju.jpg";
+import ashish from "./Images/Team/Ashish.webp";
+import Hardik1 from "./Images/Team/Hardik1.webp";
+import Tiwari from "./Images/Team/Tiwari.webp";
+import manju from "./Images/Team/manju.webp";
+import Ansh from "./Images/Team/ansh.webp";
 
 function Teams() {
   const teamMembers = [
@@ -38,7 +39,7 @@ function Teams() {
       desc: "Manju provides medical expertise, aligning our platform with clinical standards and ensuring trustworthy health recommendations."
     },
     {
-      img: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiga0kfrowvddqvuXCFSrMbKbyTroH85fnZfSFstoa4ldj_ZBuQq-1ohgp2gnvDOIvNj1pe0Jn1HAtTlNrHHLXqiLlHT_cj04dncQs7E7FQ1bjAZAXKhESXWAnYJVoSqVNfCbHJXCYlSq2TblWTFD4BSrb0gpaqWgW7xw2MBIHyFqb2PkM82FyZgU4bV7VK/s325/main-qimg-729a2f53e666804f98311e0c84515cd7-lq.jpeg",
+      img: Ansh,
       name: "Ansh Saxena",
       role: "UI/UX Designer",
       expert: "User Experience Design",
@@ -72,6 +73,8 @@ function Teams() {
                       src={member.img}
                       alt={member.name}
                       className="team-member-image img-fluid rounded-circle mb-3"
+                      loading="lazy"
+                      decoding="async"
                     />
                     <h5 className="card-title fw-bold" style={{ color: "#1e293b" }}>{member.name}</h5>
                     <p className="card-text mb-2" style={{ color: "#10b981", fontWeight: "600" }}>
