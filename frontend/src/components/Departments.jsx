@@ -1,129 +1,57 @@
 import React from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
+import { Link } from "react-router-dom";
+import "./PatientActions.css";
 
-import Button from "./UserButton";
+const cards = [
+  {
+    title: "Fill Your Data",
+    description: "Fill your health details for disease prediction.",
+    image: "https://cdn-icons-png.flaticon.com/512/2921/2921222.png",
+    color: "#E3F2FD",
+    path: "/form",
+  },
+  {
+    title: "Our Departments",
+    description: "Explore different health departments and services.",
+    image: "https://cdn-icons-png.flaticon.com/512/942/942748.png",
+    color: "#E8F5E9",
+    path: "/department",
+  },
+  {
+    title: "Use Our Chatbot",
+    description: "Talk with our AI assistant for quick health advice.",
+    image: "https://cdn-icons-png.flaticon.com/512/4712/4712100.png",
+    color: "#FFF3E0",
+    path: "/chatbot",
+  },
+  {
+    title: "Health History",
+    description: "Review your saved assessments, appointments, and care updates.",
+    image: "https://cdn-icons-png.flaticon.com/512/3209/3209265.png",
+    color: "#F3E8FF",
+    path: "/health-history",
+  },
+];
 
 function Departments() {
   return (
-    <>
-      <section className="bg-white text-center p-3 rounded">
-        <h2 className="h1 text-primary fw-bold">
-          Welcome to the Health Diagnosis & Prediction System
-        </h2>
-        <p>
-          
-        </p>
-
-        {/* <div className="container text-center mt-4">
-          <div className="row">
-            <div className="col-md-3 mb-4">
-              <div className="border border-warning p-3 h-100 d-flex flex-column justify-content-center align-items-center">
-                <i
-                  className="fas fa-heartbeat"
-                  style={{ fontSize: "48px", color: "red" }}
-                ></i>
-                <a
-                  className="link-opacity-100 text-decoration-none mt-2"
-                  href="#"
-                >
-                  Cardiology
-                </a>
-              </section>
+    <section className="home-health-section">
+      <div className="container">
+        <h2 className="home-health-section__heading">Check Your Health</h2>
+        <div className="row justify-content-center g-4 home-health-section__cards">
+          {cards.map((card) => (
+            <div className="col-12 col-sm-6 col-lg-3" key={card.title}>
+              <Link className="home-health-card" to={card.path} style={{ backgroundColor: card.color }}>
+                <img src={card.image} alt="" loading="lazy" />
+                <h3>{card.title}</h3>
+                <p>{card.description}</p>
+              </Link>
             </div>
-
-            <div className="col-md-3 mb-4">
-              <div className="border border-warning p-3 h-100 d-flex flex-column justify-content-center align-items-center">
-                <i
-                  className="fas fa-eye"
-                  style={{ fontSize: "40px", color: "#198754" }}
-                ></i>
-                <a
-                  className="link-opacity-100 text-decoration-none mt-2"
-                  href="#"
-                >
-                  Ophthalmology
-                </a>
-              </div>
-            </div>
-
-            <div className="col-md-3 mb-4">
-              <div className="border border-warning p-3 h-100 d-flex flex-column justify-content-center align-items-center">
-                <i className="fas fa-female fa-3x text-danger"></i>
-                <a
-                  className="link-opacity-100 text-decoration-none mt-2"
-                  href="#"
-                >
-                  Gynaecology
-                </a>
-              </div>
-            </div>
-
-            <div className="col-md-3 mb-4">
-              <div className="border border-warning p-3 h-100 d-flex flex-column justify-content-center align-items-center">
-                <i className="fas fa-tooth text-info fs-1"></i>
-                <a
-                  className="link-opacity-100 text-decoration-none mt-2"
-                  href="#"
-                >
-                  Dental Care
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="row">
-            <div className="col-md-3 mb-4">
-              <div className="border border-warning p-3 h-100 d-flex flex-column justify-content-center align-items-center">
-                <i className="bi bi-emoji-smile-fill fs-1 text-primary"></i>
-                <a
-                  className="link-opacity-100 text-decoration-none mt-2"
-                  href="#"
-                >
-                  Face Surgery
-                </a>
-              </div>
-            </div>
-
-            <div className="col-md-3 mb-4">
-              <div className="border border-warning p-3 h-100 d-flex flex-column justify-content-center align-items-center">
-                <i className="fa-solid fa-syringe fs-1 text-secondary"></i>
-                <a
-                  className="link-opacity-100 text-decoration-none mt-2"
-                  href="#"
-                >
-                  Pediatrics
-                </a>
-              </div>
-            </div>
-
-            <div className="col-md-3 mb-4">
-              <div className="border border-warning p-3 h-100 d-flex flex-column justify-content-center align-items-center">
-                <i className="fa-solid fa-star-of-life fs-1 text-success"></i>
-                <a
-                  className="link-opacity-100 text-decoration-none mt-2"
-                  href="#"
-                >
-                  Gastrology
-                </a>
-              </div>
-            </div>
-
-            <div className="col-md-3 mb-4">
-              <div className="border border-warning p-3 h-100 d-flex flex-column justify-content-center align-items-center">
-                <i className="fa-solid fa-user-nurse fs-1 text-dark"></i>
-                <a
-                  className="link-opacity-100 text-decoration-none mt-2"
-                  href="#"
-                >
-                  Neurology
-                </a>
-              </div>
-            </div>
-          </div>
-        </div> */}
-        <Button />
-      </section>
-    </>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 

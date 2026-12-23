@@ -252,6 +252,71 @@
   color: #0d47a1;
 }
 
+.home-health-card {
+  display: flex;
+  min-height: 330px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1.25rem;
+  border: 1px solid #dbe8f5;
+  border-radius: 18px;
+  color: #17324d;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.10);
+  text-decoration: none;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-health-section {
+  padding: 3.5rem 1.25rem;
+  border-radius: 18px;
+  margin: 1.5rem 1rem;
+  background: linear-gradient(135deg, #dbeafe 0%, #dbeafe 70%, #dcfce7 100%);
+}
+
+.home-health-section__heading {
+  margin: 0 0 3.5rem;
+  color: #2446a3;
+  font-size: clamp(2rem, 4.5vw, 2.8rem);
+  font-weight: 900;
+  text-align: center;
+}
+
+.home-health-section__cards {
+  margin: 0;
+}
+
+.home-health-card:hover,
+.home-health-card:focus-visible {
+  border-color: #83aaf1;
+  color: #17324d;
+  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.15);
+  transform: translateY(-5px);
+}
+
+.home-health-card img {
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+}
+
+.home-health-card h3 {
+  margin: 0;
+  color: #2446a3;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.home-health-card p {
+  max-width: 220px;
+  margin: 0;
+  color: #64748b;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
 .dashboard-state {
   margin: 0;
   color: #64748b;

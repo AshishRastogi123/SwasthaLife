@@ -1,7 +1,7 @@
 
 import React from "react";
 import "./VisionMission.css";
-import visionGif from "./Images/vision.webp";
+import visionGif from "./Images/vision.gif";
 
 
 const VisionMission = () => (
