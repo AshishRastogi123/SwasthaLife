@@ -43,7 +43,7 @@ function Teams() {
       name: "Ansh Saxena",
       role: "UI/UX Designer",
       expert: "User Experience Design",
-      desc: "Member4 focuses on creating intuitive designs, enhancing user interaction and accessibility in our health platform."
+      desc: "Ansh creates intuitive designs that improve user interaction and accessibility across our health platform."
     }
   ];
 

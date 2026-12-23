@@ -1,22 +1,19 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./VideoSection.css";
-import healthVideoGif from "./Images/health-video.gif";
 
 function VideoSection() {
   return (
     <section className="video-section">
       <div className="video-section__inner">
         <h2 className="video-section__heading">Problems We Try To Solve</h2>
-        <div className="video-section__gif">
-          <img src={healthVideoGif} alt="SwasthaLife healthcare illustration" loading="lazy" />
-          <a
-            href="https://www.youtube.com/@SwasthaLifeIndia"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="video-section__channel-link"
-          >
-            Open YouTube channel
-          </a>
+        <div className="ratio ratio-16x9 video-section__frame">
+          <iframe
+            src="https://www.youtube.com/embed/wkf-WxMZVP8?mute=1"
+            title="SwasthaLife: Problems we try to solve"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
         </div>
       </div>
     </section>

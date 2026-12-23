@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import "./Navbar.css";
-import logo from "./Images/LogoFinal.webp";
+import roundLogo from "./Images/SwasthaLifeRound.png";
 import newlog from "./swastha.webp";
 import { apiRequest } from "../api";
 import { useAuth } from "../auth/AuthContext";
@@ -173,13 +173,13 @@ function Navbar() {
         <Link className="navbar-brand logo" to="/" aria-label="SwasthaLife home">
           <div className="navbar-brand-content">
             <img
-              src={logo}
-              alt=""
+              src={roundLogo}
+              alt="SwasthaLife"
               className="navbar-brand-mark"
             />
             <img
               src={newlog}
-              alt=""
+              alt="SwasthaLife"
               className="navbar-brand-wordmark"
             />
           </div>
