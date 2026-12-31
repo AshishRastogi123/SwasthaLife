@@ -22,7 +22,7 @@ const Blog = () => {
     {
       title: "Deep Learning for Disease Prediction",
       date: "October 28, 2025",
-      author: "Aditya Tiwari",
+      author: "Ashish Kumar Rastogi",
       image:
         "https://cdn0.iconfinder.com/data/icons/data-science-5/140/deep_learning_structure_learn_algorithm_prediction_scheme-512.png",
       description:
@@ -32,7 +32,7 @@ const Blog = () => {
       title:
         "Automation and data analytics improve accuracy, efficiency, and patient outcomes worldwide.",
       date: "October 15, 2025",
-      author: "Manju",
+      author: "Ashish Kumar Rastogi",
       image:
         "https://tse3.mm.bing.net/th/id/OIP.0MQMQAcYySs5mqv0kqSqYAHaD4?cb=ucfimgc2&rs=1&pid=ImgDetMain&o=7&rm=3",
       description:
@@ -42,7 +42,7 @@ const Blog = () => {
       title:
         "AI is transforming healthcare by enabling faster diagnosis and personalized treatment plans.",
       date: "November 11, 2025",
-      author: "Ashish Kumar Rastogi",
+      author: " Ashish Kumar Rastogi",
       image:
         "https://blogs.dpuerp.in/images/blog/15/10974-ai-revolutionizing-healthcare.jpg",
       description:
@@ -52,7 +52,7 @@ const Blog = () => {
       title:
         "Machine learning models help predict diseases before symptoms even appear.",
       date: "October 21, 2025",
-      author: "Hardik Agarwal",
+      author: "Ashish Kumar Rastogi",
       image:
         "https://tse4.mm.bing.net/th/id/OIP.QT12WYUhHZf1Hi1ayj5wIAHaE-?cb=ucfimgc2&rs=1&pid=ImgDetMain&o=7&rm=3",
       description:
@@ -61,7 +61,7 @@ const Blog = () => {
     {
       title: "The Future of Smart Healthcare Systems",
       date: "October 15, 2025",
-      author: "Ansh Saxena",
+      author: "Swastha Life",
       image: "https://cdn-icons-png.flaticon.com/512/2950/2950660.png",
       description:
         "From wearable health monitors to AI-powered diagnostics, smart healthcare systems are reshaping patient experiences and bringing real-time analytics into daily medical practice.",
@@ -138,8 +138,8 @@ const Blog = () => {
               Our Vision & Mission
             </Motion.h2>
             <p className="text-muted mb-4" style={{ fontSize: "1rem" }}>
-              We aim to use Machine Learning models to bring technology closer
-              to healthcare — making disease prediction accurate, fast, and
+              We aim to use AI models to bring technology closer
+              to healthcare making disease prediction accurate, fast, and
               accessible for everyone.
             </p>
             <div className="row mt-5">

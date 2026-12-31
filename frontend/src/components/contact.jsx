@@ -88,12 +88,12 @@ const Contact = () => {
                 {
                   icon: "fas fa-envelope",
                   title: "Email",
-                  desc: "support@swasthalife.com",
+                  desc: "swasthalife.health@gmail.com",
                 },
                 {
                   icon: "fas fa-map-marker-alt",
                   title: "Address",
-                  desc: "Invertis University, Bareilly, Uttar Pradesh",
+                  desc: "Bareilly, Uttar Pradesh",
                 },
               ].map((info, index) => (
                 <Motion.div
