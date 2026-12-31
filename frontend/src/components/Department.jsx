@@ -1,12 +1,17 @@
 import { motion as Motion } from "framer-motion";
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import PageMeta from "./PageMeta";
+import "./DepartmentRedesign.css";
 
 const Department = () => {
   const navigate = useNavigate();
+  const [searchText, setSearchText] = useState("");
+  const [selectedSpecialty, setSelectedSpecialty] = useState("All specialties");
+  const [expandedDiseases, setExpandedDiseases] = useState(() => new Set());
   const sectionVariants = {
     hidden: { opacity: 0, y: 50 },
     visible: { opacity: 1, y: 0 },
@@ -342,8 +347,44 @@ const Department = () => {
     },
   ];
 
+  const searchTerm = searchText.trim().toLocaleLowerCase();
+  const filteredCategories = diseaseCategories
+    .filter((category) => selectedSpecialty === "All specialties" || category.category === selectedSpecialty)
+    .map((category) => {
+      const categoryMatches = category.category.toLocaleLowerCase().includes(searchTerm);
+      return {
+        ...category,
+        diseases: category.diseases.filter((disease) =>
+          !searchTerm ||
+          categoryMatches ||
+          JSON.stringify(disease).toLocaleLowerCase().includes(searchTerm)
+        ),
+      };
+    })
+    .filter((category) => category.diseases.length > 0);
+
+  const toggleDisease = (key, isOpen) => {
+    setExpandedDiseases((current) => {
+      const next = new Set(current);
+      if (isOpen) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  };
+
+  const setAllDiseasesExpanded = (isExpanded) => {
+    setExpandedDiseases(isExpanded
+      ? new Set(diseaseCategories.flatMap((category) => category.diseases.map((disease) => `${category.category}:${disease.name}`)))
+      : new Set());
+  };
+
   return (
     <>
+      <PageMeta
+        title="Explore Medical Specialties | SwasthaLife"
+        description="Explore SwasthaLife specialty information, health topics, and the existing assessment links."
+        canonicalPath="/department"
+      />
       <Navbar />
       <div
         style={{
@@ -385,6 +426,7 @@ const Department = () => {
               Comprehensive healthcare services tailored to meet all your
               medical needs.
             </Motion.p>
+            <p className="department-beta-note">Information and linked assessment tools are provided through the existing platform; they are not a substitute for professional medical care.</p>
           </div>
         </Motion.section>
 
@@ -419,8 +461,31 @@ const Department = () => {
               prediction form from here.
             </p>
 
+            <div className="department-controls" role="search">
+              <label className="department-search">
+                <span className="visually-hidden">Search specialties and health topics</span>
+                <i className="bi bi-search" aria-hidden="true" />
+                <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search specialties or topics" />
+              </label>
+              <label className="department-filter">
+                <span className="visually-hidden">Filter by specialty</span>
+                <select value={selectedSpecialty} onChange={(event) => setSelectedSpecialty(event.target.value)}>
+                  <option>All specialties</option>
+                  {diseaseCategories.map((category) => <option key={category.category}>{category.category}</option>)}
+                </select>
+              </label>
+              <div className="department-disclosure-controls">
+                <button type="button" onClick={() => setAllDiseasesExpanded(true)}>Expand all topics</button>
+                <button type="button" onClick={() => setAllDiseasesExpanded(false)}>Collapse all topics</button>
+              </div>
+            </div>
+
+            <p className="department-results-count" aria-live="polite">
+              {filteredCategories.reduce((total, category) => total + category.diseases.length, 0)} topics
+            </p>
+
             <div className="row">
-              {diseaseCategories.map((cat, index) => (
+              {filteredCategories.map((cat, index) => (
                 <Motion.div
                   key={cat.category}
                   initial={{ opacity: 0, y: 20 }}
@@ -440,21 +505,20 @@ const Department = () => {
                     <h5 className="fw-bold mb-3" style={{ color: "#2563eb" }}>
                       {cat.category}
                     </h5>
-                    {cat.diseases.map((dis) => (
-                      <div
-                        key={dis.name}
-                        className="mb-3"
-                        style={{
-                          borderBottom: "1px dashed #e5e7eb",
-                          paddingBottom: "10px",
-                        }}
+                    {cat.diseases.map((dis) => {
+                      const diseaseKey = `${cat.category}:${dis.name}`;
+                      return (
+                      <details
+                        key={diseaseKey}
+                        className="department-disease"
+                        open={expandedDiseases.has(diseaseKey)}
+                        onToggle={(event) => toggleDisease(diseaseKey, event.currentTarget.open)}
                       >
-                        <h6
-                          className="fw-semibold mb-1"
-                          style={{ color: "#111827" }}
-                        >
-                          {dis.name}
-                        </h6>
+                        <summary className="department-disease__summary">
+                          <span>{dis.name}</span>
+                          <i className="bi bi-chevron-down" aria-hidden="true" />
+                        </summary>
+                        <div className="department-disease__content">
                         <p
                           className="mb-1"
                           style={{
@@ -496,12 +560,19 @@ const Department = () => {
                         >
                           Check Now
                         </Motion.button>
-                      </div>
-                    ))}
+                        </div>
+                      </details>
+                    );})}
                   </div>
                 </Motion.div>
               ))}
             </div>
+            {filteredCategories.length === 0 && (
+              <div className="department-empty" role="status">
+                <i className="bi bi-search" aria-hidden="true" />
+                <p>No topics match this search. Try another term or select all specialties.</p>
+              </div>
+            )}
           </div>
         </Motion.section>
 

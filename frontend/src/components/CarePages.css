@@ -1,7 +1,7 @@
-.care-page {
+main.care-page {
   max-width: 1180px;
   min-height: 65vh;
-  padding-top: 7rem;
+  padding-top: 8.5rem;
   padding-bottom: 4rem;
 }
 
@@ -298,8 +298,8 @@
 }
 
 @media (max-width: 767.98px) {
-  .care-page {
-    padding-top: 6rem;
+  main.care-page {
+    padding-top: 2rem;
     padding-bottom: 2rem;
   }
 

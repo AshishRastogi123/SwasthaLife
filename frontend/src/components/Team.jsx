@@ -3,48 +3,49 @@ import React from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./Team.css";
 import ashish from "./Images/Team/Ashish.webp";
-import Hardik1 from "./Images/Team/Hardik1.webp";
-import Tiwari from "./Images/Team/Tiwari.webp";
-import manju from "./Images/Team/manju.webp";
-import Ansh from "./Images/Team/ansh.webp";
+// import Hardik1 from "./Images/Team/Hardik1.webp";
+// import Tiwari from "./Images/Team/Tiwari.webp";
+// import manju from "./Images/Team/manju.webp";
+// import Ansh from "./Images/Team/ansh.webp";
 
 function Teams() {
   const teamMembers = [
     {
       img: ashish,
       name: "Ashish Kumar Rastogi",
-      role: "Team Leader",
+      role: "Founder of SwasthaLife",
       expert: "AI/ML Engineering",
-      desc: "Ashish leads the team with expertise in AI and machine learning, driving innovative solutions for health prediction and user engagement."
-    },
-    {
-      img: Hardik1,
-      name: "Hardik Agarwal",
-      role: "Data Scientist",
-      expert: "Data Science & Analytics",
-      desc: "Hardik specializes in data analysis and predictive modeling, ensuring accurate health insights through advanced algorithms."
-    },
-    {
-      img: Tiwari,
-      name: "Aditya Tiwari",
-      role: "Software Engineer",
-      expert: "Full-Stack Development",
-      desc: "Aditya builds robust web applications, integrating AI models with user-friendly interfaces for seamless healthcare experiences."
-    },
-    {
-      img: manju,
-      name: "Manju Rajpoot",
-      role: "Healthcare Advisor",
-      expert: "Medical Informatics",
-      desc: "Manju provides medical expertise, aligning our platform with clinical standards and ensuring trustworthy health recommendations."
-    },
-    {
-      img: Ansh,
-      name: "Ansh Saxena",
-      role: "UI/UX Designer",
-      expert: "User Experience Design",
-      desc: "Ansh creates intuitive designs that improve user interaction and accessibility across our health platform."
+      desc: "He leads the team with expertise in AI and machine learning, driving innovative solutions for health prediction and user engagement."
     }
+    // ,
+    // {
+    //   img: Hardik1,
+    //   name: "Hardik Agarwal",
+    //   role: "Data Scientist",
+    //   expert: "Data Science & Analytics",
+    //   desc: "Hardik specializes in data analysis and predictive modeling, ensuring accurate health insights through advanced algorithms."
+    // },
+    // {
+    //   img: Tiwari,
+    //   name: "Aditya Tiwari",
+    //   role: "Software Engineer",
+    //   expert: "Full-Stack Development",
+    //   desc: "Aditya builds robust web applications, integrating AI models with user-friendly interfaces for seamless healthcare experiences."
+    // },
+    // {
+    //   img: manju,
+    //   name: "Manju Rajpoot",
+    //   role: "Healthcare Advisor",
+    //   expert: "Medical Informatics",
+    //   desc: "Manju provides medical expertise, aligning our platform with clinical standards and ensuring trustworthy health recommendations."
+    // },
+    // {
+    //   img: Ansh,
+    //   name: "Ansh Saxena",
+    //   role: "UI/UX Designer",
+    //   expert: "User Experience Design",
+    //   desc: "Ansh creates intuitive designs that improve user interaction and accessibility across our health platform."
+    // }
   ];
 
   return (

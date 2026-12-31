@@ -1,714 +1,112 @@
-import { motion as Motion } from "framer-motion";
-// import React from "react";
-// import { motion } from "framer-motion";
-// import "bootstrap/dist/css/bootstrap.min.css";
-// import Navbar from "./Navbar";
-// import Footer from "./Footer";
-
-// const About = () => {
-//   const sectionVariants = {
-//     hidden: { opacity: 0, y: 50 },
-//     visible: { opacity: 1, y: 0 },
-//   };
-
-//   return (
-//     <>
-//       <Navbar />
-//       <div
-//         style={{
-//           fontFamily:
-//             "'Poppins', 'Montserrat', 'Segoe UI', Arial, sans-serif",
-//         }}
-//       >
-//         {/* Hero Section */}
-//         <motion.section
-//           initial="hidden"
-//           whileInView="visible"
-//           variants={sectionVariants}
-//           transition={{ duration: 0.6 }}
-//           className="hero-section py-5"
-//           style={{
-//             background: "linear-gradient(135deg, #dbeafe 0%, #dcfce7 100%)",
-//             color: "#1e293b",
-//             textAlign: "center",
-//             padding: "80px 20px",
-//             marginTop: "76px",
-//           }}
-//         >
-//           <div className="container">
-//             <motion.h1
-//               initial={{ opacity: 0, y: -20 }}
-//               whileInView={{ opacity: 1, y: 0 }}
-//               transition={{ duration: 0.8 }}
-//               className="display-4 fw-bold mb-4"
-//               style={{ color: "#2563eb" }}
-//             >
-//               About SwasthaLife
-//             </motion.h1>
-//             <motion.p
-//               initial={{ opacity: 0 }}
-//               whileInView={{ opacity: 1 }}
-//               transition={{ duration: 0.8, delay: 0.2 }}
-//               className="lead"
-//               style={{ fontSize: "1.2rem", color: "#374151" }}
-//             >
-//               Empowering healthcare through innovation, technology, and
-//               compassionate care.
-//             </motion.p>
-//           </div>
-//         </motion.section>
-
-//         {/* Mission Section */}
-//         <motion.section
-//           initial="hidden"
-//           whileInView="visible"
-//           variants={sectionVariants}
-//           transition={{ duration: 0.6, delay: 0.1 }}
-//           className="mission-section py-5"
-//           style={{
-//             background: "#ffffff",
-//             padding: "60px 20px",
-//           }}
-//         >
-//           <div className="container">
-//             <div className="row align-items-center">
-//               <div className="col-lg-6">
-//                 <motion.h2
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6 }}
-//                   className="h1 fw-bold mb-4"
-//                   style={{ color: "#2563eb" }}
-//                 >
-//                   Our Mission
-//                 </motion.h2>
-//                 <motion.p
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6, delay: 0.2 }}
-//                   style={{
-//                     fontSize: "1.1rem",
-//                     color: "#374151",
-//                     lineHeight: "1.6",
-//                   }}
-//                 >
-//                   At SwasthaLife, our mission is to revolutionize healthcare by
-//                   leveraging cutting-edge AI technology to predict and prevent
-//                   diseases before they become critical. We believe in making
-//                   healthcare accessible, affordable, and proactive for everyone,
-//                   regardless of their location or background.
-//                 </motion.p>
-//                 <motion.ul
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6, delay: 0.4 }}
-//                   className="list-unstyled"
-//                   style={{ fontSize: "1rem", color: "#374151" }}
-//                 >
-//                   <li className="mb-3">
-//                     <i
-//                       className="fas fa-check-circle me-3"
-//                       style={{ color: "#10b981" }}
-//                     ></i>
-//                     AI-powered disease prediction and prevention
-//                   </li>
-//                   <li className="mb-3">
-//                     <i
-//                       className="fas fa-check-circle me-3"
-//                       style={{ color: "#10b981" }}
-//                     ></i>
-//                     24/7 accessible healthcare solutions
-//                   </li>
-//                   <li className="mb-3">
-//                     <i
-//                       className="fas fa-check-circle me-3"
-//                       style={{ color: "#10b981" }}
-//                     ></i>
-//                     Personalized health recommendations
-//                   </li>
-//                   <li className="mb-3">
-//                     <i
-//                       className="fas fa-check-circle me-3"
-//                       style={{ color: "#10b981" }}
-//                     ></i>
-//                     Community-driven healthcare approach
-//                   </li>
-//                 </motion.ul>
-//               </div>
-//               <div className="col-lg-6">
-//                 <motion.img
-//                   initial={{ opacity: 0, scale: 0.8 }}
-//                   whileInView={{ opacity: 1, scale: 1 }}
-//                   transition={{ duration: 0.8 }}
-//                   src="https://tse2.mm.bing.net/th/id/OIP.rE6sHUx7lLRfwLEnOOPi7gHaEd?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"
-//                   alt="SwasthaLife Mission"
-//                   className="img-fluid rounded shadow"
-//                   style={{ maxWidth: "100%", height: "auto" }}
-//                 />
-//               </div>
-//             </div>
-//           </div>
-//         </motion.section>
-
-//         {/* Values Section */}
-//         <motion.section
-//           initial="hidden"
-//           whileInView="visible"
-//           variants={sectionVariants}
-//           transition={{ duration: 0.6, delay: 0.2 }}
-//           className="values-section py-5"
-//           style={{
-//             background: "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)",
-//             padding: "60px 20px",
-//           }}
-//         >
-//           <div className="container">
-//             <motion.h2
-//               initial={{ opacity: 0, y: -20 }}
-//               whileInView={{ opacity: 1, y: 0 }}
-//               transition={{ duration: 0.6 }}
-//               className="text-center h1 fw-bold mb-5"
-//               style={{ color: "#2563eb" }}
-//             >
-//               Our Core Values
-//             </motion.h2>
-//             <div className="row">
-//               {[
-//                 {
-//                   icon: "fas fa-heart",
-//                   title: "Compassion",
-//                   description:
-//                     "We care deeply about every individual and their health journey.",
-//                 },
-//                 {
-//                   icon: "fas fa-brain",
-//                   title: "Innovation",
-//                   description:
-//                     "We embrace cutting-edge technology to improve healthcare outcomes.",
-//                 },
-//                 {
-//                   icon: "fas fa-users",
-//                   title: "Community",
-//                   description:
-//                     "We believe in the power of community for better health and wellness.",
-//                 },
-//                 {
-//                   icon: "fas fa-shield-alt",
-//                   title: "Trust",
-//                   description:
-//                     "We build trust through transparency, reliability, and ethical practices.",
-//                 },
-//               ].map((value, index) => (
-//                 <motion.div
-//                   key={index}
-//                   initial={{ opacity: 0, y: 20 }}
-//                   whileInView={{ opacity: 1, y: 0 }}
-//                   transition={{ duration: 0.6, delay: index * 0.1 }}
-//                   className="col-lg-3 col-md-6 mb-4"
-//                 >
-//                   <div
-//                     className="card h-100 border-0 shadow-sm"
-//                     style={{
-//                       background: "#ffffff",
-//                       borderRadius: "15px",
-//                       padding: "30px 20px",
-//                       textAlign: "center",
-//                     }}
-//                   >
-//                     <motion.i
-//                       whileHover={{ scale: 1.1 }}
-//                       className={`${value.icon} fa-3x mb-3`}
-//                       style={{ color: "#10b981" }}
-//                     ></motion.i>
-//                     <h5
-//                       className="card-title fw-bold"
-//                       style={{ color: "#2563eb" }}
-//                     >
-//                       {value.title}
-//                     </h5>
-//                     <p className="card-text" style={{ color: "#374151" }}>
-//                       {value.description}
-//                     </p>
-//                   </div>
-//                 </motion.div>
-//               ))}
-//             </div>
-//           </div>
-//         </motion.section>
-
-//         {/* Story Section */}
-//         <motion.section
-//           initial="hidden"
-//           whileInView="visible"
-//           variants={sectionVariants}
-//           transition={{ duration: 0.6, delay: 0.3 }}
-//           className="story-section py-5"
-//           style={{
-//             background: "#ffffff",
-//             padding: "60px 20px",
-//           }}
-//         >
-//           <div className="container">
-//             <div className="row align-items-center">
-//               <div className="col-lg-6">
-//                 <motion.h2
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6 }}
-//                   className="h1 fw-bold mb-4"
-//                   style={{ color: "#2563eb" }}
-//                 >
-//                   Our Story
-//                 </motion.h2>
-//                 <motion.p
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6, delay: 0.2 }}
-//                   style={{
-//                     fontSize: "1.1rem",
-//                     color: "#374151",
-//                     lineHeight: "1.6",
-//                   }}
-//                 >
-//                   Founded in 2023, SwasthaLife emerged from a simple yet powerful idea: what if we could predict health issues before they become problems? What started as a small vision soon transformed into a mission. Our team of healthcare professionals, data scientists, engineers, and technology enthusiasts joined hands to build a platform that combines medical expertise with the power of artificial intelligence.
-//                 </motion.p>
-//                 <motion.p
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6, delay: 0.4 }}
-//                   style={{
-//                     fontSize: "1.1rem",
-//                     color: "#374151",
-//                     lineHeight: "1.6",
-//                   }}
-//                 >
-//                   In the early days, we noticed a common challenge — people often realized their health issues only when symptoms became severe. We wanted to change that. With continuous research, countless prototypes, and real-world testing, we created a smart system capable of analyzing symptoms, lifestyle patterns, and medical history to generate accurate, actionable health insights.
-//                 </motion.p>
-//                 <motion.p
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6, delay: 0.2 }}
-//                   style={{
-//                     fontSize: "1.1rem",
-//                     color: "#374151",
-//                     lineHeight: "1.6",
-//                   }}
-//                 >
-//                   Over time, SwasthaLife evolved into more than just a prediction tool. It became a complete health companion. Today, we proudly serve thousands of users who rely on our platform to track their health, detect risks early, and make informed decisions. From AI-based disease prediction to interactive chatbots, symptom guides, wellness tips, and emergency support—SwasthaLife is designed to empower individuals to take control of their health journey.
-//                 </motion.p>
-//                 <motion.p
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6, delay: 0.2 }}
-//                   style={{
-//                     fontSize: "1.1rem",
-//                     color: "#374151",
-//                     lineHeight: "1.6",
-//                   }}
-//                 >
-//                   But our journey doesn’t stop here. We are constantly improving, innovating, and exploring new technologies like IoT-based health monitoring, personalized dashboards, and real-time medical alerts. Our commitment to accuracy, empathy, and user well-being drives everything we do.
-//                 </motion.p>
-//                 <motion.h6
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6 }}
-//                   className="h5 fw-bold mb-4"
-//                   style={{ color: "#ebe525ff" }}
-//                 >
-//                   SwasthaLife is not just a platform—it’s a promise : 
-//                 </motion.h6>
-//                 <motion.p
-//                   initial={{ opacity: 0, x: -20 }}
-//                   whileInView={{ opacity: 1, x: 0 }}
-//                   transition={{ duration: 0.6, delay: 0.2 }}
-//                   style={{
-//                     fontSize: "1.1rem",
-//                     color: "#374151",
-//                     lineHeight: "1.6",
-//                   }}
-//                 >
-//                   A promise to make healthcare smarter, accessible, and truly preventive for everyone—where advanced AI, compassionate care, and real-time insights come together to support every step of your health journey.
-//                 </motion.p>
-//               </div>
-//               <div className="col-lg-6">
-//                 <motion.div
-//                   initial={{ opacity: 0, scale: 0.8 }}
-//                   whileInView={{ opacity: 1, scale: 1 }}
-//                   transition={{ duration: 0.8 }}
-//                   className="text-center"
-//                 >
-//                   <img
-//                     src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
-//                     alt="Healthcare Technology"
-//                     className="img-fluid rounded shadow"
-//                     style={{ maxWidth: "100%", height: "auto" }}
-//                   />
-//                 </motion.div>
-//               </div>
-//             </div>
-//           </div>
-//         </motion.section>
-//       </div>
-//       <Footer />
-//     </>
-//   );
-// };
-
-// export default About;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-import React from "react";
-import "bootstrap/dist/css/bootstrap.min.css";
+import { Link } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import PageMeta from "./PageMeta";
+import founderPortrait from "./Images/Team/Ashish.webp";
+import "./AboutRedesign.css";
 
-const About = () => {
-  const sectionVariants = {
-    hidden: { opacity: 0, y: 50 },
-    visible: { opacity: 1, y: 0 },
-  };
+const founderStory = [
+  "My journey began as a mathematics student with a curiosity for programming, artificial intelligence and machine learning. While exploring technology, I realised how little I understood about diseases, medicines and healthcare.",
+  "This made me think about people facing similar difficulties. Understanding health conditions, recognising when to seek professional care and accessing reliable healthcare information can be challenging, especially when medical terminology is complex or consultations are difficult to afford.",
+  "I started developing SwasthaLife to explore how technology could help bridge this knowledge gap. My initial work included experimental symptom-based machine learning models, health history tools, specialty-based navigation and an AI health assistant.",
+  "As the project evolved, I recognised the importance of reliable health information, clinical validation, patient privacy and responsible use of AI. SwasthaLife is now taking its first step through an accessible health information platform in Hindi and English.",
+];
 
-  const coreValues = [
-    {
-      icon: "fas fa-heart",
-      title: "Compassion",
-      description:
-        "We care deeply about every individual and their health journey.",
-    },
-    {
-      icon: "fas fa-brain",
-      title: "Innovation",
-      description:
-        "We embrace cutting-edge technology to improve healthcare outcomes.",
-    },
-    {
-      icon: "fas fa-users",
-      title: "Community",
-      description:
-        "We believe in the power of community for better health and wellness.",
-    },
-    {
-      icon: "fas fa-shield-alt",
-      title: "Trust",
-      description:
-        "We build trust through transparency, reliability, and ethical practices.",
-    },
-  ];
+const values = ["Accessibility", "Responsible Innovation", "Transparency", "Privacy", "Trust"];
 
-  const storyParagraphs = [
-    `Founded in 2023, SwasthaLife emerged from a simple yet powerful idea: what if we could predict health issues before they become problems? What started as a small vision soon transformed into a mission. Our team of healthcare professionals, data scientists, engineers, and technology enthusiasts joined hands to build a platform that combines medical expertise with the power of artificial intelligence.`,
-    `In the early days, we noticed a common challenge — people often realized their health issues only when symptoms became severe. We wanted to change that. With continuous research, countless prototypes, and real-world testing, we created a smart system capable of analyzing symptoms, lifestyle patterns, and medical history to generate accurate, actionable health insights.`,
-    `Over time, SwasthaLife evolved into more than just a prediction tool. It became a complete health companion. Today, we proudly serve thousands of users who rely on our platform to track their health, detect risks early, and make informed decisions. From AI-based disease prediction to interactive chatbots, symptom guides, wellness tips, and emergency support—SwasthaLife is designed to empower individuals to take control of their health journey.`,
-    `But our journey doesn’t stop here. We are constantly improving, innovating, and exploring new technologies like IoT-based health monitoring, personalized dashboards, and real-time medical alerts. Our commitment to accuracy, empathy, and user well-being drives everything we do.`,
-  ];
-
+function About() {
   return (
     <>
+      <PageMeta
+        title="About SwasthaLife | Founder and Mission"
+        description="Meet Ashish Rastogi, solo founder of SwasthaLife in Bareilly, and learn about the project's health education mission and public beta."
+        canonicalPath="/about"
+      />
       <Navbar />
-      <div
-        style={{
-          fontFamily:
-            "'Poppins', 'Montserrat', 'Segoe UI', Arial, sans-serif",
-        }}
-      >
-        {/* Hero Section */}
-        <Motion.section
-          initial="hidden"
-          whileInView="visible"
-          variants={sectionVariants}
-          transition={{ duration: 0.6 }}
-          className="hero-section py-5"
-          style={{
-            background: "linear-gradient(135deg, #dbeafe 0%, #dcfce7 100%)",
-            color: "#1e293b",
-            textAlign: "center",
-            padding: "80px 20px",
-            marginTop: "76px",
-          }}
-        >
-          <div className="container">
-            <Motion.h1
-              initial={{ opacity: 0, y: -20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8 }}
-              className="display-4 fw-bold mb-4"
-              style={{ color: "#2563eb" }}
-            >
-              About SwasthaLife
-            </Motion.h1>
-            <Motion.p
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="lead"
-              style={{ fontSize: "1.2rem", color: "#374151" }}
-            >
-              Empowering healthcare through innovation, technology, and
-              compassionate care.
-            </Motion.p>
+      <main className="about-page">
+        <section className="about-hero">
+          <div className="about-container">
+            <span className="about-beta">SwasthaLife · Public Beta</span>
+            <p className="about-eyebrow">ABOUT SWASTHALIFE</p>
+            <h1>Making Healthcare Information Easier for Everyone</h1>
+            <p>SwasthaLife is a health-tech initiative founded by Ashish Rastogi in Bareilly, Uttar Pradesh, with the vision of making healthcare information more understandable, accessible and useful for everyone.</p>
+            <Link className="about-button" to="/health-library">Explore the Health Library</Link>
           </div>
-        </Motion.section>
+        </section>
 
-        {/* Mission Section */}
-        <Motion.section
-          initial="hidden"
-          whileInView="visible"
-          variants={sectionVariants}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="mission-section py-5"
-          style={{
-            background: "#ffffff",
-            padding: "60px 20px",
-          }}
-        >
-          <div className="container">
-            <div className="row align-items-center">
-              <div className="col-lg-6">
-                <Motion.h2
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6 }}
-                  className="h1 fw-bold mb-4"
-                  style={{ color: "#2563eb" }}
-                >
-                  Our Mission
-                </Motion.h2>
-                <Motion.p
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6, delay: 0.2 }}
-                  style={{
-                    fontSize: "1.1rem",
-                    color: "#374151",
-                    lineHeight: "1.6",
-                  }}
-                >
-                  At SwasthaLife, our mission is to revolutionize healthcare by
-                  leveraging cutting-edge AI technology to predict and prevent
-                  diseases before they become critical. We believe in making
-                  healthcare accessible, affordable, and proactive for everyone,
-                  regardless of their location or background.
-                </Motion.p>
-                <Motion.ul
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6, delay: 0.4 }}
-                  className="list-unstyled"
-                  style={{ fontSize: "1rem", color: "#374151" }}
-                >
-                  <li className="mb-3">
-                    <i
-                      className="fas fa-check-circle me-3"
-                      style={{ color: "#10b981" }}
-                    ></i>
-                    AI-powered disease prediction and prevention
-                  </li>
-                  <li className="mb-3">
-                    <i
-                      className="fas fa-check-circle me-3"
-                      style={{ color: "#10b981" }}
-                    ></i>
-                    24/7 accessible healthcare solutions
-                  </li>
-                  <li className="mb-3">
-                    <i
-                      className="fas fa-check-circle me-3"
-                      style={{ color: "#10b981" }}
-                    ></i>
-                    Personalized health recommendations
-                  </li>
-                  <li className="mb-3">
-                    <i
-                      className="fas fa-check-circle me-3"
-                      style={{ color: "#10b981" }}
-                    ></i>
-                    Community-driven healthcare approach
-                  </li>
-                </Motion.ul>
-              </div>
-              <div className="col-lg-6">
-                <Motion.img
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.8 }}
-                  src="https://tse2.mm.bing.net/th/id/OIP.rE6sHUx7lLRfwLEnOOPi7gHaEd?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"
-                  alt="SwasthaLife Mission"
-                  className="img-fluid rounded shadow"
-                  style={{ maxWidth: "100%", height: "auto" }}
-                />
-              </div>
+        <section className="about-section" aria-labelledby="founder-heading">
+          <div className="about-container about-founder">
+            <figure className="about-founder__photo">
+              <img src={founderPortrait} alt="Ashish Rastogi, founder of SwasthaLife" width="800" height="1000" loading="lazy" decoding="async" />
+              <figcaption>
+                <strong>Ashish Rastogi</strong>
+                <span>Solo Founder</span>
+                <span>Bareilly, Uttar Pradesh, India</span>
+              </figcaption>
+            </figure>
+            <div className="about-founder__story">
+              <p className="about-eyebrow">MEET OUR FOUNDER</p>
+              <h2 id="founder-heading">A personal journey toward better health awareness</h2>
+              <h3>Founder&apos;s Story</h3>
+              {founderStory.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              <p className="about-signature">— Ashish Rastogi, Founder</p>
             </div>
           </div>
-        </Motion.section>
+        </section>
 
-        {/* Values Section */}
-        <Motion.section
-          initial="hidden"
-          whileInView="visible"
-          variants={sectionVariants}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="values-section py-5"
-          style={{
-            background: "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)",
-            padding: "60px 20px",
-          }}
-        >
-          <div className="container">
-            <Motion.h2
-              initial={{ opacity: 0, y: -20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="text-center h1 fw-bold mb-5"
-              style={{ color: "#2563eb" }}
-            >
-              Our Core Values
-            </Motion.h2>
-            <div className="row">
-              {coreValues.map((value, index) => (
-                <Motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: index * 0.1 }}
-                  className="col-lg-3 col-md-6 mb-4"
-                >
-                  <div
-                    className="card h-100 border-0 shadow-sm"
-                    style={{
-                      background: "#ffffff",
-                      borderRadius: "15px",
-                      padding: "30px 20px",
-                      textAlign: "center",
-                    }}
-                  >
-                    <Motion.i
-                      whileHover={{ scale: 1.1 }}
-                      className={`${value.icon} fa-3x mb-3`}
-                      style={{ color: "#10b981" }}
-                    ></Motion.i>
-                    <h5
-                      className="card-title fw-bold"
-                      style={{ color: "#2563eb" }}
-                    >
-                      {value.title}
-                    </h5>
-                    <p className="card-text" style={{ color: "#374151" }}>
-                      {value.description}
-                    </p>
-                  </div>
-                </Motion.div>
-              ))}
-            </div>
+        <section className="about-section about-section--soft" aria-label="Mission and vision">
+          <div className="about-container about-principles">
+            <article>
+              <span className="about-card-icon" aria-hidden="true"><i className="bi bi-compass" /></span>
+              <h2>Our Mission</h2>
+              <p>To simplify healthcare information, improve health awareness and help people make informed decisions about seeking appropriate professional care.</p>
+            </article>
+            <article>
+              <span className="about-card-icon" aria-hidden="true"><i className="bi bi-eye" /></span>
+              <h2>Our Vision</h2>
+              <p>To build an inclusive digital healthcare ecosystem that connects individuals, doctors, clinics and hospitals through accessible information and responsibly developed technology.</p>
+            </article>
           </div>
-        </Motion.section>
+        </section>
 
-        {/* Story Section */}
-        <Motion.section
-          initial="hidden"
-          whileInView="visible"
-          variants={sectionVariants}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          className="story-section py-5"
-          style={{
-            background: "#ffffff",
-            padding: "60px 20px",
-          }}
-        >
-          <div className="container">
-            {/* align-items-stretch to make both columns equal height */}
-            <div className="row align-items-stretch">
-              <div className="col-lg-6 d-flex flex-column h-100">
-                <Motion.h2
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6 }}
-                  className="h1 fw-bold mb-4"
-                  style={{ color: "#2563eb" }}
-                >
-                  Our Story
-                </Motion.h2>
-
-                {storyParagraphs.map((para, idx) => (
-                  <Motion.p
-                    key={idx}
-                    initial={{ opacity: 0, x: -20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.6, delay: 0.2 }}
-                    style={{
-                      fontSize: "1.1rem",
-                      color: "#374151",
-                      lineHeight: "1.6",
-                    }}
-                  >
-                    {para}
-                  </Motion.p>
-                ))}
-
-                <Motion.h6
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6 }}
-                  className="h5 fw-bold mb-4"
-                  style={{ color: "#ebe525ff" }}
-                >
-                  SwasthaLife is not just a platform—it’s a promise :
-                </Motion.h6>
-                <Motion.p
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6, delay: 0.2 }}
-                  style={{
-                    fontSize: "1.1rem",
-                    color: "#374151",
-                    lineHeight: "1.6",
-                  }}
-                >
-                  A promise to make healthcare smarter, accessible, and truly
-                  preventive for everyone—where advanced AI, compassionate care,
-                  and real-time insights come together to support every step of
-                  your health journey.
-                </Motion.p>
-              </div>
-
-              <div className="col-lg-6 h-200">
-                <Motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.8 }}
-                  className="text-center h-100"
-                >
-                  <img
-                    // src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
-                    src="https://i.imgur.com/h8vVjCc.jpeg"
-                    alt="Healthcare Technology"
-                    className="img-fluid rounded shadow w-100 h-100"
-                    style={{
-                      maxWidth: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </Motion.div>
-              </div>
+        <section className="about-section" aria-labelledby="beta-scope-heading">
+          <div className="about-container">
+            <p className="about-eyebrow">CLEAR SCOPE, RESPONSIBLE START</p>
+            <h2 className="about-section__heading" id="beta-scope-heading">What is available now—and what is future work</h2>
+            <div className="about-scope-grid">
+              <article>
+                <h3>Current public beta</h3>
+                <ul>
+                  <li>Hindi and English Health Library</li>
+                  <li>Searchable health education resources</li>
+                  <li>Accessible reading and sharing tools</li>
+                </ul>
+              </article>
+              <article>
+                <h3>Future and experimental work</h3>
+                <ul>
+                  <li>For individuals: healthcare navigation and personal health management</li>
+                  <li>Clinically evaluated AI-assisted guidance, if it meets appropriate validation requirements</li>
+                  <li>For clinics: patient education, clinic-approved local-language instructions, communication and workflow tools</li>
+                  <li>Clinically evaluated AI decision-support research</li>
+                </ul>
+              </article>
             </div>
+            <p className="about-disclaimer">The public beta provides educational information, not diagnosis or treatment. Experimental prediction and AI work is not represented as clinically validated care.</p>
           </div>
-        </Motion.section>
-      </div>
+        </section>
+
+        <section className="about-section about-section--soft">
+          <div className="about-container">
+            <p className="about-eyebrow">OUR PRINCIPLES</p>
+            <h2 className="about-section__heading">Core Values</h2>
+            <ul className="about-values">{values.map((value) => <li key={value}><i className="bi bi-check2-circle" aria-hidden="true" />{value}</li>)}</ul>
+          </div>
+        </section>
+      </main>
       <Footer />
     </>
   );
-};
+}
 
 export default About;

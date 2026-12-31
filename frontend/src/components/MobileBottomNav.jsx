@@ -4,7 +4,7 @@ import "./MobileBottomNav.css";
 const links = [
   { label: "Home", to: "/", icon: "bi-house-door" },
   { label: "Doctors", to: "/doctors", icon: "bi-person-heart" },
-  { label: "Health Tools", to: "/health-library", icon: "bi-heart-pulse" },
+  { label: "Health Library", to: "/health-library", icon: "bi-heart-pulse" },
   { label: "Profile", to: "/profile", icon: "bi-person" },
 ];
 

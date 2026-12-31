@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import PageMeta from "./PageMeta";
 import { apiRequest } from "../api";
 import "./CarePages.css";
 
@@ -41,6 +42,11 @@ export default function DoctorDirectory() {
 
   return (
     <>
+      <PageMeta
+        title="Find a Doctor | SwasthaLife"
+        description="Browse the current SwasthaLife doctor directory, view listed qualifications and appointment times, and use the existing booking flow."
+        canonicalPath="/doctors"
+      />
       <Navbar />
       <main className="care-page container" aria-labelledby="doctors-title">
         <header className="care-page__header">

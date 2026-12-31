@@ -1,10 +1,13 @@
 import { motion as Motion } from "framer-motion";
-import React from "react";
+import React, { useState } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../Navbar";
 import Footer from "../Footer";
+import PageMeta from "../PageMeta";
+import "./DocumentationRedesign.css";
 
 const Documentation = () => {
+  const [searchText, setSearchText] = useState("");
   const sectionVariants = {
     hidden: { opacity: 0, y: 50 },
     visible: { opacity: 1, y: 0 },
@@ -160,8 +163,18 @@ const Documentation = () => {
     // You can easily add more diseases here later using the same structure
   ];
 
+  const query = searchText.trim().toLocaleLowerCase();
+  const visibleDiseases = diseases.filter((disease) =>
+    !query || JSON.stringify(disease).toLocaleLowerCase().includes(query)
+  );
+
   return (
     <>
+      <PageMeta
+        title="Disease Documentation | SwasthaLife"
+        description="Read existing SwasthaLife documentation about common conditions, symptoms, treatment, diet, and prevention for general education."
+        canonicalPath="/documentation"
+      />
       <Navbar />
       <div
         style={{
@@ -267,6 +280,23 @@ const Documentation = () => {
           </div>
         </Motion.section>
 
+        <section className="documentation-navigation" aria-labelledby="documentation-navigation-heading">
+          <div className="container">
+            <h2 id="documentation-navigation-heading">Find a topic</h2>
+            <label className="documentation-search">
+              <span className="visually-hidden">Search disease documentation</span>
+              <i className="bi bi-search" aria-hidden="true" />
+              <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search diseases or information…" />
+            </label>
+            <nav className="documentation-contents" aria-label="Disease documentation contents">
+              {visibleDiseases.map((disease) => {
+                const anchor = `doc-${disease.name.toLocaleLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+                return <a key={disease.name} href={`#${anchor}`}>{disease.name}</a>;
+              })}
+            </nav>
+          </div>
+        </section>
+
         {/* Disease Cards */}
         <Motion.section
           initial="hidden"
@@ -287,45 +317,32 @@ const Documentation = () => {
               Common Diseases Covered in Swastha Life
             </h2>
             <div className="row">
-              {diseases.map((disease, index) => (
+              {visibleDiseases.map((disease, index) => (
                 <Motion.div
                   key={disease.name}
+                  id={`doc-${disease.name.toLocaleLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: index * 0.1 }}
                   className="col-lg-4 col-md-6 mb-4"
                 >
-                  <div
-                    className="card h-100 border-0 shadow-sm"
+                  <details
+                    className="card h-100 border-0 shadow-sm documentation-disease"
                     style={{
                       borderRadius: "15px",
                       padding: "20px 18px",
                       background: "#ffffff",
                     }}
                   >
-                    <div className="d-flex align-items-center mb-3">
+                    <summary className="d-flex align-items-center mb-3 documentation-disease__summary">
                       <i
                         className={`${disease.icon} fa-2x me-3`}
                         style={{ color: "#10b981" }}
                       ></i>
-                      <div>
-                        <h3
-                          className="h5 fw-bold mb-1"
-                          style={{ color: "#2563eb" }}
-                        >
-                          {disease.name}
-                        </h3>
-                        <p
-                          className="mb-0"
-                          style={{
-                            fontSize: "0.85rem",
-                            color: "#4b5563",
-                          }}
-                        >
-                          {disease.shortDescription}
-                        </p>
-                      </div>
-                    </div>
+                      <span className="documentation-disease__title">{disease.name}</span>
+                      <i className="bi bi-chevron-down documentation-disease__chevron" aria-hidden="true" />
+                    </summary>
+                    <p className="documentation-disease__description">{disease.shortDescription}</p>
 
                     {/* Symptoms */}
                     <div className="mb-3">
@@ -456,7 +473,7 @@ const Documentation = () => {
                         ))}
                       </ul>
                     </div>
-                  </div>
+                  </details>
                 </Motion.div>
               ))}
             </div>

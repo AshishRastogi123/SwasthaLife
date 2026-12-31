@@ -3,6 +3,8 @@ import React from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import PageMeta from "./PageMeta";
+import "./ContactRedesign.css";
 
 const Contact = () => {
   const sectionVariants = {
@@ -12,8 +14,14 @@ const Contact = () => {
 
   return (
     <>
+      <PageMeta
+        title="Contact SwasthaLife"
+        description="Contact SwasthaLife for general inquiries, feedback, support, or collaboration in Bareilly, Uttar Pradesh."
+        canonicalPath="/contact"
+      />
       <Navbar />
       <div
+        className="contact-page"
         style={{
           fontFamily: "'Poppins', 'Montserrat', 'Segoe UI', Arial, sans-serif",
         }}
@@ -153,6 +161,7 @@ const Contact = () => {
                       type="text"
                       className="form-control"
                       placeholder="Your Name"
+                      aria-label="Your name"
                       required
                     />
                   </div>
@@ -161,6 +170,7 @@ const Contact = () => {
                       type="email"
                       className="form-control"
                       placeholder="Your Email"
+                      aria-label="Your email address"
                       required
                     />
                   </div>
@@ -169,6 +179,7 @@ const Contact = () => {
                       className="form-control"
                       rows="4"
                       placeholder="Your Message"
+                      aria-label="Your message"
                       required
                     ></textarea>
                   </div>
@@ -194,8 +205,8 @@ const Contact = () => {
                   className="map-container shadow-sm"
                 >
                   <iframe
-                    title="Google Map"
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3560.703167516672!2d79.41917987549604!3d28.367110495312708!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39a006d47e71f17d%3A0xf4b7f66a4dc6b7df!2sInvertis%20University!5e0!3m2!1sen!2sin!4v1700150000000!5m2!1sen!2sin"
+                    title="Map of Bareilly, Uttar Pradesh"
+                    src="https://www.google.com/maps?q=Bareilly%2C%20Uttar%20Pradesh&output=embed"
                     width="100%"
                     height="350"
                     style={{
@@ -204,6 +215,7 @@ const Contact = () => {
                     }}
                     allowFullScreen=""
                     loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
                   ></iframe>
                 </Motion.div>
               </div>

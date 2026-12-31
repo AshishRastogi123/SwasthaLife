@@ -1,10 +1,14 @@
 import { motion as Motion } from "framer-motion";
-import React from "react";
+import React, { useState } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import PageMeta from "./PageMeta";
+import "./BlogRedesign.css";
 
 const Blog = () => {
+  const [searchText, setSearchText] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const sectionVariants = {
     hidden: { opacity: 0, y: 50 },
     visible: { opacity: 1, y: 0 },
@@ -15,6 +19,7 @@ const Blog = () => {
       title: "The Role of AI in Modern Healthcare",
       date: "November 5, 2025",
       author: "SwasthaLife Team",
+      category: "AI & Healthcare",
       image: "https://cdn-icons-png.flaticon.com/512/3771/3771417.png",
       description:
         "Artificial Intelligence is revolutionizing the healthcare industry by enabling faster diagnosis, predictive analytics, and improved patient care. Learn how deep learning is transforming medical systems globally.",
@@ -23,6 +28,7 @@ const Blog = () => {
       title: "Deep Learning for Disease Prediction",
       date: "October 28, 2025",
       author: "Ashish Kumar Rastogi",
+      category: "HealthTech Research",
       image:
         "https://cdn0.iconfinder.com/data/icons/data-science-5/140/deep_learning_structure_learn_algorithm_prediction_scheme-512.png",
       description:
@@ -33,6 +39,7 @@ const Blog = () => {
         "Automation and data analytics improve accuracy, efficiency, and patient outcomes worldwide.",
       date: "October 15, 2025",
       author: "Ashish Kumar Rastogi",
+      category: "HealthTech Research",
       image:
         "https://tse3.mm.bing.net/th/id/OIP.0MQMQAcYySs5mqv0kqSqYAHaD4?cb=ucfimgc2&rs=1&pid=ImgDetMain&o=7&rm=3",
       description:
@@ -43,6 +50,7 @@ const Blog = () => {
         "AI is transforming healthcare by enabling faster diagnosis and personalized treatment plans.",
       date: "November 11, 2025",
       author: " Ashish Kumar Rastogi",
+      category: "AI & Healthcare",
       image:
         "https://blogs.dpuerp.in/images/blog/15/10974-ai-revolutionizing-healthcare.jpg",
       description:
@@ -53,6 +61,7 @@ const Blog = () => {
         "Machine learning models help predict diseases before symptoms even appear.",
       date: "October 21, 2025",
       author: "Ashish Kumar Rastogi",
+      category: "AI & Healthcare",
       image:
         "https://tse4.mm.bing.net/th/id/OIP.QT12WYUhHZf1Hi1ayj5wIAHaE-?cb=ucfimgc2&rs=1&pid=ImgDetMain&o=7&rm=3",
       description:
@@ -62,16 +71,30 @@ const Blog = () => {
       title: "The Future of Smart Healthcare Systems",
       date: "October 15, 2025",
       author: "Swastha Life",
+      category: "Product Updates",
       image: "https://cdn-icons-png.flaticon.com/512/2950/2950660.png",
       description:
         "From wearable health monitors to AI-powered diagnostics, smart healthcare systems are reshaping patient experiences and bringing real-time analytics into daily medical practice.",
     },
   ];
 
+  const blogCategories = ["All", ...new Set(blogPosts.map((post) => post.category))];
+  const query = searchText.trim().toLocaleLowerCase();
+  const visiblePosts = blogPosts.filter((post) =>
+    (selectedCategory === "All" || post.category === selectedCategory) &&
+    (!query || `${post.title} ${post.description} ${post.author}`.toLocaleLowerCase().includes(query))
+  );
+
   return (
     <>
+      <PageMeta
+        title="SwasthaLife Blog | Health Technology and Updates"
+        description="Read SwasthaLife project updates and existing articles about health technology, AI, and machine learning."
+        canonicalPath="/blog"
+      />
       <Navbar />
       <div
+        className="blog-page"
         style={{
           fontFamily: "'Poppins', 'Montserrat', 'Segoe UI', Arial, sans-serif",
         }}
@@ -390,8 +413,28 @@ const Blog = () => {
                 AI-driven healthcare and deep learning.
               </p>
             </div>
+            <div className="blog-controls">
+              <label className="blog-search">
+                <span className="visually-hidden">Search blog articles</span>
+                <i className="bi bi-search" aria-hidden="true" />
+                <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search articles" />
+              </label>
+              <div className="blog-category-filters" role="group" aria-label="Filter blog articles by category">
+                {blogCategories.map((category) => (
+                  <button
+                    type="button"
+                    key={category}
+                    className={selectedCategory === category ? "is-active" : ""}
+                    aria-pressed={selectedCategory === category}
+                    onClick={() => setSelectedCategory(category)}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="row">
-              {blogPosts.map((post, index) => (
+              {visiblePosts.map((post, index) => (
                 <Motion.div
                   key={index}
                   initial={{ opacity: 0, y: 20 }}
@@ -418,6 +461,7 @@ const Blog = () => {
                       }}
                     />
                     <div className="card-body">
+                      <span className="blog-card-category">{post.category}</span>
                       <h5
                         className="card-title fw-bold"
                         style={{ color: "#2563eb" }}
@@ -454,6 +498,7 @@ const Blog = () => {
                 </Motion.div>
               ))}
             </div>
+            {visiblePosts.length === 0 && <p className="blog-empty" role="status">No articles match this search or category.</p>}
           </div>
         </Motion.section>
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import PageMeta from "./PageMeta";
 import { useAuth } from "../auth/AuthContext";
 import { getBookmarks, getLibraryArticles } from "../services/healthLibraryApi";
 import { getHealthLibraryLanguage, localizeHealthLibraryPath } from "../utils/healthLibraryLanguage";
@@ -54,21 +55,10 @@ export default function HealthLibrary() {
     document.documentElement.lang = language;
   }, [language]);
 
-  useEffect(() => {
-    const enTitle = "Health Library";
-    const hiTitle = "स्वास्थ्य लाइब्रेरी";
-    document.title = `${language === "hi" ? hiTitle : enTitle} | SwasthaLife`;
-    const description = language === "hi"
-      ? "हिंदी और अंग्रेज़ी में विश्वसनीय स्वास्थ्य जानकारी खोजें।"
-      : "Browse practical health information and educational articles in English and Hindi.";
-    let meta = document.head.querySelector('meta[name="description"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.name = "description";
-      document.head.appendChild(meta);
-    }
-    meta.content = description;
-  }, [language]);
+  const pageTitle = language === "hi" ? "स्वास्थ्य लाइब्रेरी | SwasthaLife" : "Health Library | SwasthaLife";
+  const pageDescription = language === "hi"
+    ? "हिंदी और अंग्रेज़ी में स्वास्थ्य शिक्षा संबंधी लेख पढ़ें। यह जानकारी निदान या उपचार का विकल्प नहीं है।"
+    : "Browse educational health articles in English and Hindi. Information is for learning, not diagnosis or treatment.";
 
   useEffect(() => {
     searchTimer.current = window.setTimeout(() => setSearch(searchInput), 300);
@@ -113,6 +103,11 @@ export default function HealthLibrary() {
 
   return (
     <>
+      <PageMeta
+        title={pageTitle}
+        description={pageDescription}
+        canonicalPath={`/${language}/health-library`}
+      />
       <Navbar />
       <main className="health-library-page" lang={language}>
         <section className="health-library-hero">

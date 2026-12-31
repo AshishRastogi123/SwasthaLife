@@ -1,0 +1,83 @@
+.contact-page .hero-section {
+  margin-top: 0 !important;
+  padding-top: clamp(5.5rem, 9vw, 7rem) !important;
+  padding-bottom: clamp(3rem, 6vw, 4.5rem) !important;
+}
+
+.contact-page .hero-section h1 {
+  font-size: clamp(2.1rem, 5vw, 3.4rem);
+  letter-spacing: -0.035em;
+}
+
+.contact-page .contact-info,
+.contact-page .contact-form-section {
+  padding: clamp(2.5rem, 6vw, 4rem) 1rem !important;
+}
+
+.contact-page .contact-info .card {
+  border: 1px solid #e1eaf1 !important;
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgba(24, 53, 83, 0.06) !important;
+}
+
+.contact-page .contact-info .card p {
+  overflow-wrap: anywhere;
+}
+
+.contact-page .contact-form-section .container > .row {
+  align-items: start !important;
+}
+
+.contact-page .contact-form-section form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.contact-page .contact-form-section .form-control {
+  min-height: 48px;
+  border-color: #cfdae5;
+  border-radius: 10px;
+}
+
+.contact-page .contact-form-section textarea.form-control {
+  min-height: 140px;
+}
+
+.contact-page .contact-form-section .form-control:focus {
+  border-color: #168f89;
+  box-shadow: 0 0 0 3px rgba(22, 143, 137, 0.15);
+}
+
+.contact-page .contact-form-section form button {
+  min-height: 46px;
+  justify-self: start;
+  padding-right: 1.25rem !important;
+  padding-left: 1.25rem !important;
+}
+
+.contact-page .map-container {
+  overflow: hidden;
+  min-height: 250px;
+  border: 1px solid #e1eaf1;
+  border-radius: 16px;
+}
+
+.contact-page .map-container iframe {
+  display: block;
+  min-height: 320px;
+}
+
+.contact-page .cta-section {
+  padding: clamp(2.5rem, 5vw, 4rem) 1rem !important;
+  background: #102f55 !important;
+}
+
+@media (max-width: 575px) {
+  .contact-page .map-container iframe {
+    min-height: 260px;
+  }
+
+  .contact-page .contact-form-section form button {
+    width: 100%;
+  }
+}

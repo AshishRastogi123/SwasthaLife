@@ -202,16 +202,18 @@ function Navbar() {
         >
           <ul className="navbar-nav">
             {[
-              ["HOME", "/"],
-              ["ABOUT", "/about"],
-              ["DEPARTMENT", "/department"],
-              ["DOCUMENTATIONS", "/documentation"],
-              ["BLOG", "/blog"],
-              ["CONTACT", "/contact"],
+              ["Home", "/", ""],
+              ["Health Library", "/health-library", ""],
+              ["Specialties", "/department", ""],
+              ["Find a Doctor", "/doctors", ""],
+              ["Documentation", "/documentation", ""],
+              ["Blog", "/blog", ""],
+              ["About", "/about", ""],
+              ["Contact", "/contact", ""],
             ].map((item, index) => (
               <li className="nav-item mx-2" key={index}>
                 <Link
-                  className="nav-link fw-semibold text-uppercase px-3 accent-link"
+                  className={`nav-link fw-semibold text-uppercase px-3 accent-link ${item[2]}`}
                   to={item[1]}
                 >
                   {item[0]}
