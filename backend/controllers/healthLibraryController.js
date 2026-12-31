@@ -296,6 +296,7 @@ const sitemap = async (_req, res) => {
   const articles = await HealthArticle.find({ publicationStatus: "published", indexable: true })
     .select("slug updatedAt publishedAt").lean();
   const urls = [
+    `${baseUrl}/`,
     `${baseUrl}/health-library`,
     `${baseUrl}/en/health-library`,
     `${baseUrl}/hi/health-library`,

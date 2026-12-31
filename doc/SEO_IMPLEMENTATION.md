@@ -4,9 +4,11 @@
 
 Health Library listing and detail routes support `/en/health-library/...` and `/hi/health-library/...`. Selecting Hindi navigates to the `/hi/` URL and persists the preference; the URL takes precedence when a localized route is loaded or refreshed. Article pages update their canonical, hreflang, description, robots, Open Graph, and JSON-LD metadata in the browser.
 
+The static homepage document includes its own title, description, canonical URL, and Open Graph title, description, URL, type, and site name so crawlers receive metadata before the React app loads.
+
 ## Sitemap and robots routing
 
-The Express backend provides `/sitemap.xml` and `/robots.txt`. Vercel previously routed these paths through the SPA catch-all, causing HTML to be returned with HTTP 200. `frontend/vercel.json` now places explicit rewrites to the Render backend before the catch-all.
+The Express backend provides `/sitemap.xml` and `/robots.txt`. The sitemap includes the canonical homepage (`https://swasthalife.vercel.app/`) and published, indexable article routes. Vercel previously routed sitemap and robots paths through the SPA catch-all, causing HTML to be returned with HTTP 200. `frontend/vercel.json` now places explicit rewrites to the Render backend before the catch-all.
 
 The routing fix is local until the frontend is deployed. After deployment verify:
 

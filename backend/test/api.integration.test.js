@@ -1233,6 +1233,18 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
     const publicNoIndexArticle = await request("GET", "/api/library");
     assert.ok(publicNoIndexArticle.body.data.some((item) => item._id === articleId));
 
+    const previousSiteUrl = process.env.PUBLIC_SITE_URL;
+    process.env.PUBLIC_SITE_URL = "https://swasthalife.vercel.app";
+    try {
+      const sitemapResponse = await request("GET", "/sitemap.xml");
+      assert.equal(sitemapResponse.status, 200);
+      assert.match(sitemapResponse.headers.get("content-type"), /application\/xml/);
+      assert.match(sitemapResponse.text, /<loc>https:\/\/swasthalife\.vercel\.app\/<\/loc>/);
+    } finally {
+      if (previousSiteUrl === undefined) delete process.env.PUBLIC_SITE_URL;
+      else process.env.PUBLIC_SITE_URL = previousSiteUrl;
+    }
+
     const substantiveEdit = await request("PUT", `/api/library/${articleId}`, fixtures.adminToken, {
       summary: { en: "Updated English summary.", hi: "अद्यतन हिंदी सारांश।" },
     });
