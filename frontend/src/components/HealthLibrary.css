@@ -254,6 +254,13 @@
   font-size: 0.76rem;
 }
 
+.health-library-reviewer {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  line-height: 1.4;
+}
+
 .health-library-card__link {
   display: inline-flex;
   align-items: center;
@@ -357,6 +364,18 @@
   line-height: 1.7;
 }
 .health-article-meta { display: flex; flex-wrap: wrap; gap: 1rem; color: var(--text-muted, #5f7187); font-size: 0.85rem; }
+.health-article-reviewer {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border, #dfe9f5);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-alt, #f4f8fc);
+  line-height: 1.5;
+}
+.health-article-reviewer > i { color: var(--brand-success, #1d8f68); }
 
 .health-article-controls {
   display: flex;

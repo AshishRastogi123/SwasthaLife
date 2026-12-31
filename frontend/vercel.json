@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://swasthalife.onrender.com/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "https://swasthalife.onrender.com/robots.txt"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }

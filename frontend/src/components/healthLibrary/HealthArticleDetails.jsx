@@ -1,20 +1,25 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import Navbar from "../Navbar";
 import Footer from "../Footer";
 import { useAuth } from "../../auth/AuthContext";
 import useSpeechSynthesis from "../../hooks/useSpeechSynthesis";
 import { addBookmark, getArticle, getRelatedArticles, removeBookmark } from "../../services/healthLibraryApi";
+import { getHealthLibraryLanguage, localizeHealthLibraryPath } from "../../utils/healthLibraryLanguage";
 import "../HealthLibrary.css";
 
 export default function HealthArticleDetails() {
   const { slug } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const [article, setArticle] = useState(null);
   const [related, setRelated] = useState([]);
-  const [language, setLanguage] = useState(location.pathname.startsWith("/hi") ? "hi" : "en");
+  const [language, setLanguage] = useState(() => getHealthLibraryLanguage(
+    location.pathname,
+    localStorage.getItem("swasthalife-language") || "en"
+  ));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -22,6 +27,20 @@ export default function HealthArticleDetails() {
   const [progress, setProgress] = useState(0);
   const speech = useSpeechSynthesis();
   const stopSpeech = speech.stop;
+
+  useEffect(() => {
+    const routeLanguage = getHealthLibraryLanguage(location.pathname, "");
+    if (routeLanguage && routeLanguage !== language) setLanguage(routeLanguage);
+    if (!routeLanguage && localStorage.getItem("swasthalife-language") === "hi") {
+      navigate(localizeHealthLibraryPath(location.pathname, "hi"), { replace: true });
+    }
+  }, [language, location.pathname, navigate]);
+
+  const switchLanguage = (nextLanguage) => {
+    setLanguage(nextLanguage);
+    localStorage.setItem("swasthalife-language", nextLanguage);
+    navigate(localizeHealthLibraryPath(location.pathname, nextLanguage));
+  };
 
   useEffect(() => {
     if (!article) return;
@@ -153,7 +172,7 @@ export default function HealthArticleDetails() {
   };
 
   if (loading) return <><Navbar /><main className="health-article-page container" role="status">Loading article…</main><Footer /></>;
-  if (error || !article) return <><Navbar /><main className="health-article-page container"><h1>{language === "hi" ? "लेख उपलब्ध नहीं है" : "Article unavailable"}</h1><p role="alert">{error}</p><Link to="/health-library">{language === "hi" ? "लाइब्रेरी पर जाएँ" : "Return to library"}</Link></main><Footer /></>;
+  if (error || !article) return <><Navbar /><main className="health-article-page container"><h1>{language === "hi" ? "लेख उपलब्ध नहीं है" : "Article unavailable"}</h1><p role="alert">{error}</p><Link to={`/${language}/health-library`}>{language === "hi" ? "लाइब्रेरी पर जाएँ" : "Return to library"}</Link></main><Footer /></>;
 
   return (
     <>
@@ -162,7 +181,7 @@ export default function HealthArticleDetails() {
       <main className="health-article-page" lang={language}>
         <div className="container">
           <nav className="health-breadcrumb" aria-label={language === "hi" ? "पथ" : "Breadcrumb"}>
-            <Link to="/health-library">{language === "hi" ? "स्वास्थ्य लाइब्रेरी" : "Health Library"}</Link>
+            <Link to={`/${language}/health-library`}>{language === "hi" ? "स्वास्थ्य लाइब्रेरी" : "Health Library"}</Link>
             <i className="bi bi-chevron-right" aria-hidden="true" />
             <span>{article.category}</span>
           </nav>
@@ -173,6 +192,20 @@ export default function HealthArticleDetails() {
             <div className="health-article-meta">
               <span><i className="bi bi-clock" aria-hidden="true" /> {article.readingTime || 2} {language === "hi" ? "मिनट" : "min read"}</span>
               {article.publishedAt && <span><i className="bi bi-calendar3" aria-hidden="true" /> {new Date(article.publishedAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN")}</span>}
+                  {article.reviewer?.name && (
+                    <span className="health-article-reviewer">
+                      <i className="bi bi-shield-check" aria-hidden="true" />
+                      <span>
+                        {language === "hi" ? "चिकित्सकीय समीक्षक" : "Clinically reviewed by"} <strong>{article.reviewer.name}</strong>
+                        {article.reviewer.qualifications?.length
+                          ? ` · ${article.reviewer.qualifications.join(", ")}`
+                          : language === "hi" ? " · योग्यता उपलब्ध नहीं" : " · Qualification not provided"}
+                        {article.reviewedAt
+                          ? ` · ${language === "hi" ? "समीक्षा तिथि" : "Reviewed"} ${new Date(article.reviewedAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN")}`
+                          : ""}
+                      </span>
+                    </span>
+                  )}
             </div>
           </header>
           <div className="health-article-controls" aria-label={language === "hi" ? "पठन उपकरण" : "Reading tools"}>
@@ -191,8 +224,8 @@ export default function HealthArticleDetails() {
               <button type="button" onClick={() => setFontScale((value) => Math.min(1.3, value + 0.1))} aria-label={language === "hi" ? "फ़ॉन्ट बड़ा करें" : "Increase font size"}>A+</button>
             </div>
             <div className="health-language-controls" role="group" aria-label="Article language">
-              <button type="button" className={language === "en" ? "is-active" : ""} onClick={() => setLanguage("en")}>EN</button>
-              <button type="button" className={language === "hi" ? "is-active" : ""} onClick={() => setLanguage("hi")}>हि</button>
+              <button type="button" className={language === "en" ? "is-active" : ""} onClick={() => switchLanguage("en")}>EN</button>
+              <button type="button" className={language === "hi" ? "is-active" : ""} onClick={() => switchLanguage("hi")}>हि</button>
             </div>
           </div>
           <div className="health-article-layout">

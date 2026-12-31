@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import { useAuth } from "../auth/AuthContext";
 import { getBookmarks, getLibraryArticles } from "../services/healthLibraryApi";
+import { getHealthLibraryLanguage, localizeHealthLibraryPath } from "../utils/healthLibraryLanguage";
 import "./HealthLibrary.css";
 import "./CarePages.css";
 
@@ -23,8 +24,12 @@ const categoryMeta = {
 
 export default function HealthLibrary() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
-  const initialLanguage = location.pathname.startsWith("/hi") ? "hi" : "en";
+  const initialLanguage = getHealthLibraryLanguage(
+    location.pathname,
+    localStorage.getItem("swasthalife-language") || "en"
+  );
   const [language, setLanguage] = useState(initialLanguage);
   const [category, setCategory] = useState("All");
   const [searchInput, setSearchInput] = useState("");
@@ -36,6 +41,14 @@ export default function HealthLibrary() {
   const [savedIds, setSavedIds] = useState([]);
   const [showSaved, setShowSaved] = useState(false);
   const searchTimer = useRef(null);
+
+  useEffect(() => {
+    const routeLanguage = getHealthLibraryLanguage(location.pathname, "");
+    if (routeLanguage && routeLanguage !== language) setLanguage(routeLanguage);
+    if (!routeLanguage && localStorage.getItem("swasthalife-language") === "hi") {
+      navigate(localizeHealthLibraryPath(location.pathname, "hi"), { replace: true });
+    }
+  }, [language, location.pathname, navigate]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -88,6 +101,7 @@ export default function HealthLibrary() {
   const switchLanguage = (nextLanguage) => {
     setLanguage(nextLanguage);
     localStorage.setItem("swasthalife-language", nextLanguage);
+    navigate(localizeHealthLibraryPath(location.pathname, nextLanguage));
   };
 
   const clearFilters = () => {
@@ -204,7 +218,18 @@ export default function HealthLibrary() {
                     <p>{article.summary?.[language] || article.summary?.en}</p>
                     <div className="health-library-card__meta">
                       <span><i className="bi bi-clock" aria-hidden="true" /> {article.readingTime || 2} {language === "hi" ? "मिनट" : "min"}</span>
-                      {article.reviewedBy ? <span><i className="bi bi-shield-check" aria-hidden="true" /> {language === "hi" ? "चिकित्सकीय समीक्षा" : "Medically reviewed"}</span> : null}
+                      {article.reviewer?.name && (
+                        <span className="health-library-reviewer">
+                          <i className="bi bi-shield-check" aria-hidden="true" />
+                          {language === "hi" ? "समीक्षक" : "Reviewed by"} {article.reviewer.name}
+                          {article.reviewer.qualifications?.length
+                            ? ` · ${article.reviewer.qualifications.join(", ")}`
+                            : language === "hi" ? " · योग्यता उपलब्ध नहीं" : " · Qualification not provided"}
+                          {article.reviewedAt
+                            ? ` · ${new Date(article.reviewedAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN")}`
+                            : ""}
+                        </span>
+                      )}
                     </div>
                     <Link className="health-library-card__link" to={`${language === "en" ? "/en" : "/hi"}/health-library/${article.slug}`}>
                       {language === "hi" ? "पूरा लेख पढ़ें" : "Read article"} <i className="bi bi-arrow-right" aria-hidden="true" />

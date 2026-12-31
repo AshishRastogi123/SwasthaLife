@@ -1,5 +1,7 @@
 const HealthArticle = require("../models/HealthArticle");
 const HealthBookmark = require("../models/HealthBookmark");
+const Doctor = require("../models/Doctor");
+const User = require("../models/User");
 const { sanitizeSearch, escapeRegex, publicProjection } = require("../services/healthLibraryService");
 
 const publishedFilter = { publicationStatus: "published" };
@@ -18,6 +20,50 @@ const pickEditableFields = (input) => Object.fromEntries(
     .filter((field) => input && typeof input === "object" && !Array.isArray(input) && Object.prototype.hasOwnProperty.call(input, field))
     .map((field) => [field, input[field]])
 );
+
+const normalizeQualifications = (values) => [...new Set(
+  values.flatMap((value) => String(value || "").split(","))
+    .map((value) => value.trim())
+    .filter(Boolean)
+)];
+
+const attachReviewerDetails = async (articles) => {
+  const rows = Array.isArray(articles) ? articles : [articles];
+  const reviewerIds = rows
+    .map((article) => article?.reviewedBy?._id || article?.reviewedBy)
+    .filter(Boolean);
+  if (!reviewerIds.length) return rows.map((article) => ({ ...article, reviewer: null }));
+
+  const doctors = await Doctor.find({ userId: { $in: reviewerIds } })
+    .select("userId qualifications").lean();
+  const qualificationsByUserId = new Map(
+    doctors.map((doctor) => [String(doctor.userId), doctor.qualifications || []])
+  );
+  return rows.map((article) => {
+    const user = article.reviewedBy && typeof article.reviewedBy === "object"
+      ? article.reviewedBy
+      : null;
+    if (!user?.name) return { ...article, reviewer: null };
+    const qualifications = normalizeQualifications([
+      user.professionalProfile?.qualification,
+      ...(qualificationsByUserId.get(String(user._id)) || []),
+    ]);
+    return {
+      ...article,
+      reviewer: {
+        name: user.name,
+        qualifications,
+        specialization: user.professionalProfile?.specialization || "",
+      },
+    };
+  });
+};
+
+const reviewerPopulate = {
+  path: "reviewedBy",
+  select: "name professionalProfile.qualification professionalProfile.specialization",
+  match: { role: "DOCTOR", "doctorVerification.status": "APPROVED" },
+};
 
 const listArticles = async (req, res) => {
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
@@ -44,10 +90,10 @@ const listArticles = async (req, res) => {
     ];
   }
   const [items, total] = await Promise.all([
-    HealthArticle.find(filter).select(publicProjection).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+    HealthArticle.find(filter).select(publicProjection).populate(reviewerPopulate).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     HealthArticle.countDocuments(filter),
   ]);
-  res.json({ data: items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  res.json({ data: await attachReviewerDetails(items), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 };
 
 const categories = async (_req, res) => {
@@ -80,9 +126,9 @@ const getArticle = async (req, res) => {
     { slug: req.params.slug.toLowerCase(), ...filter },
     { $inc: { viewCount: 1 } },
     { new: true, projection: publicProjection }
-  ).populate("reviewedBy", "name professionalProfile.specialty professionalProfile.qualification").lean();
+  ).populate(reviewerPopulate).lean();
   if (!article) return res.status(404).json({ message: "Article not found" });
-  res.json({ data: article });
+  res.json({ data: (await attachReviewerDetails(article))[0] });
 };
 
 const relatedArticles = async (req, res) => {
@@ -164,6 +210,18 @@ const approveArticle = async (req, res) => {
   if (article.publicationStatus !== "in_review") {
     return res.status(409).json({ message: "Only articles awaiting clinical review can be approved" });
   }
+  const [reviewer, doctor] = await Promise.all([
+    User.findById(req.user.userId)
+      .select("name role professionalProfile.qualification professionalProfile.specialization doctorVerification.status").lean(),
+    Doctor.findOne({ userId: req.user.userId }).select("qualifications").lean(),
+  ]);
+  const qualifications = normalizeQualifications([
+    reviewer?.professionalProfile?.qualification,
+    ...(doctor?.qualifications || []),
+  ]);
+  if (!reviewer?.name || !qualifications.length) {
+    return res.status(409).json({ message: "Add the doctor's real name and professional qualification before approving an article" });
+  }
   article.publicationStatus = "approved";
   article.reviewedBy = req.user.userId;
   article.reviewedAt = new Date();
@@ -222,14 +280,14 @@ const listManagedArticles = async (req, res) => {
   const [items, total] = await Promise.all([
     HealthArticle.find(filter)
       .select(`${publicProjection} revisionRequest reviewDueAt`)
-      .populate("reviewedBy", "name professionalProfile.specialty professionalProfile.qualification")
+      .populate(reviewerPopulate)
       .sort({ updatedAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),
     HealthArticle.countDocuments(filter),
   ]);
-  res.json({ data: items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  res.json({ data: await attachReviewerDetails(items), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 };
 
 const sitemap = async (_req, res) => {

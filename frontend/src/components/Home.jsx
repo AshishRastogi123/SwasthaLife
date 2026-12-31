@@ -7,7 +7,6 @@ import VideoSection from "./VideoSection";
 import Departments from "./Departments";
 import Footer from "./Footer";
 import VisionMission from "./VisionMission";
-import EmergencyForm from "./EmergencyForm";
 
 function Home(){
     const sectionVariants = {
@@ -49,21 +48,13 @@ function Home(){
                 variants={sectionVariants}
                 transition={{ duration: 0.6, delay: 0.4 }}
             >
-                <EmergencyForm />
-            </Motion.div>
-            <Motion.div
-                initial="hidden"
-                whileInView="visible"
-                variants={sectionVariants}
-                transition={{ duration: 0.6, delay: 0.5 }}
-            >
                 <Teams/>
             </Motion.div>
             <Motion.div
                 initial="hidden"
                 whileInView="visible"
                 variants={sectionVariants}
-                transition={{ duration: 0.6, delay: 0.6 }}
+                transition={{ duration: 0.6, delay: 0.5 }}
             >
                 <Footer/>
             </Motion.div>

@@ -1,31 +1,25 @@
-# SEO Implementation Status
+# SEO Implementation
 
-## Current status
+## Frontend article URLs
 
-The repository's current Health Library implementation does not include the advanced SEO architecture described in the original specification.
+Health Library listing and detail routes support `/en/health-library/...` and `/hi/health-library/...`. Selecting Hindi navigates to the `/hi/` URL and persists the preference; the URL takes precedence when a localized route is loaded or refreshed. Article pages update their canonical, hreflang, description, robots, Open Graph, and JSON-LD metadata in the browser.
 
-As implemented today:
+## Sitemap and robots routing
 
-- `/health-library` is a React route
-- Article content is stored in the React component
-- The route is rendered through the existing Vite client application
-- No `/en/health-library` or `/hi/health-library` routes exist
-- No dynamic sitemap or `robots.txt` route exists
-- No article JSON-LD is generated
-- No article canonical or hreflang metadata is generated
-- MongoDB articles have SEO metadata fields, but a full SEO authoring/validation workflow is not yet available
-- No server-rendered published article HTML exists
-- No SEO report or Lighthouse result is stored in the repository
-- `/sitemap.xml` and `/robots.txt` endpoints now exist and require `PUBLIC_SITE_URL`
-- Bilingual `/en/health-library` and `/hi/health-library` compatibility routes exist in React
-- Article detail metadata and JSON-LD hooks are generated in the browser
+The Express backend provides `/sitemap.xml` and `/robots.txt`. Vercel previously routed these paths through the SPA catch-all, causing HTML to be returned with HTTP 200. `frontend/vercel.json` now places explicit rewrites to the Render backend before the catch-all.
 
-## Required deployment configuration before SEO work
+The routing fix is local until the frontend is deployed. After deployment verify:
 
-The SEO implementation will require explicit environment configuration for the production origin and public frontend URL. `localhost` and a guessed production domain must not be used as canonical URLs.
+- `https://swasthalife.vercel.app/sitemap.xml` returns XML (not the SPA HTML).
+- `https://swasthalife.vercel.app/robots.txt` returns plain text (not the SPA HTML).
+- Both responses have suitable content types.
 
-Additional implementation work is required before any article page can be accurately described as indexed, crawlable, or medically reviewed.
+Then submit `https://swasthalife.vercel.app/sitemap.xml` in Google Search Console. This requires an authorized account and has not been submitted by this change.
 
-## Safe documentation statement
+## Clinical review metadata
 
-The existing `/health-library` page provides bilingual static educational content and a disclaimer, but it is not currently an SEO article system.
+Public article list and detail responses include the persisted reviewer name, professional qualification(s), specialization, and review date. Clinical approval rejects a reviewer record without a name or qualification. Doctor approval and administrator publication remain separate workflow steps.
+
+## Limitations
+
+Article metadata is currently set by client-side React after page load; this is not server-side rendering. Deployment and Search Console verification are still required before claiming that search crawlers receive the intended responses or have indexed the pages.

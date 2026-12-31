@@ -183,6 +183,7 @@ before(async () => {
       userId: doctorUser._id,
       departmentId: department._id,
       licenseNumber: "TEST-LICENSE-001",
+      qualifications: ["MBBS"],
       availableSlots: ["09:00", "10:00", "11:00", "12:00"],
     },
     {
@@ -1195,6 +1196,10 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
     const submitted = await request("PATCH", `/api/library/${articleId}/submit-review`, fixtures.adminToken);
     assert.equal(submitted.status, 200);
     assert.equal(submitted.body.data.publicationStatus, "in_review");
+    fixtures.unrelatedDoctorToken = await login(fixtures.unrelatedDoctorUser.email);
+    const approvalWithoutQualification = await request("PATCH", `/api/library/${articleId}/approve`, fixtures.unrelatedDoctorToken);
+    assert.equal(approvalWithoutQualification.status, 409);
+    assert.equal((await HealthArticle.findById(articleId)).publicationStatus, "in_review");
     const approved = await request("PATCH", `/api/library/${articleId}/approve`, fixtures.doctorToken);
     assert.equal(approved.status, 200);
     assert.equal(approved.body.data.publicationStatus, "approved");
@@ -1213,7 +1218,16 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
     assert.equal(published.status, 200);
     assert.equal(published.body.data.publicationStatus, "published");
     const publicArticles = await request("GET", "/api/library");
-    assert.ok(publicArticles.body.data.some((item) => item._id === articleId));
+    const publicArticleCard = publicArticles.body.data.find((item) => item._id === articleId);
+    assert.ok(publicArticleCard);
+    assert.equal(publicArticleCard.reviewer.name, fixtures.doctorUser.name);
+    assert.deepEqual(publicArticleCard.reviewer.qualifications, ["MBBS"]);
+    assert.ok(publicArticleCard.reviewedAt);
+    const publicArticleDetail = await request("GET", "/api/library/workflow-test-article");
+    assert.equal(publicArticleDetail.status, 200);
+    assert.equal(publicArticleDetail.body.data.reviewer.name, fixtures.doctorUser.name);
+    assert.deepEqual(publicArticleDetail.body.data.reviewer.qualifications, ["MBBS"]);
+    assert.ok(publicArticleDetail.body.data.reviewedAt);
 
     await HealthArticle.findByIdAndUpdate(articleId, { indexable: false });
     const publicNoIndexArticle = await request("GET", "/api/library");
