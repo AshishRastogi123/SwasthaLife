@@ -66,7 +66,10 @@
 }
 
 .home-hero__actions .cn,
-.home-hero__actions .emergency-btn {
+.home-hero__actions .emergency-btn,
+.home-hero__actions .health-info-btn {
+  display: inline-flex;
+  align-items: center;
   min-height: 48px;
   justify-content: center;
   padding: 0.75rem 1.25rem;
@@ -90,15 +93,15 @@
   background: #fff;
 }
 
-.home-hero__actions .emergency-btn {
-  border: 2px solid #f04438;
-  background: #c92f2a;
+.home-hero__actions .health-info-btn {
+  border: 2px solid #14a9a5;
+  background: #14a9a5;
 }
 
-.home-hero__actions .emergency-btn:hover,
-.home-hero__actions .emergency-btn:focus-visible {
+.home-hero__actions .health-info-btn:hover,
+.home-hero__actions .health-info-btn:focus-visible {
   border-color: #fff;
-  color: #9f211d;
+  color: #087b78;
   background: #fff;
 }
 
@@ -135,7 +138,8 @@
   }
 
   .home-hero__actions .cn,
-  .home-hero__actions .emergency-btn {
+  .home-hero__actions .emergency-btn,
+  .home-hero__actions .health-info-btn {
     width: 100%;
   }
 }

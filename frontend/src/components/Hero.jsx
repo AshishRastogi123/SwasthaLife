@@ -1,4 +1,5 @@
 import TypeWriter from "./TypeWriter";
+import { Link } from "react-router-dom";
 import "./Hero.css";
 
 function Hero() {
@@ -28,20 +29,10 @@ function Hero() {
                 <i className="fas fa-calendar-alt me-2"></i>
                 Book Appointment
               </a>
-              <a
-                className="emergency-btn"
-                href="#emergency-section"
-                onClick={(event) => {
-                  const element = document.getElementById("emergency-section");
-                  if (element) {
-                    event.preventDefault();
-                    element.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }
-                }}
-              >
-                <i className="fas fa-ambulance me-2"></i>
-                Emergency
-              </a>
+              <Link className="health-info-btn" to="/health-library">
+                <i className="fas fa-book-medical me-2"></i>
+                Explore Health Information
+              </Link>
             </div>
           </div>
         </div>
