@@ -1,131 +1,237 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { useAuth } from "../auth/AuthContext";
+import { getBookmarks, getLibraryArticles } from "../services/healthLibraryApi";
+import "./HealthLibrary.css";
 import "./CarePages.css";
 
-const articles = [
-  {
-    id: "heart-health",
-    category: "Heart health",
-    title: { en: "Everyday habits for heart health", hi: "हृदय स्वास्थ्य के लिए रोज़मर्रा की आदतें" },
-    summary: {
-      en: "Regular movement, balanced meals, avoiding tobacco, and routine check-ups can support heart health. Ask a clinician what is right for your circumstances.",
-      hi: "नियमित शारीरिक गतिविधि, संतुलित भोजन, तंबाकू से दूरी और नियमित जांच हृदय स्वास्थ्य में सहायक हो सकते हैं। अपनी स्थिति के अनुसार सलाह के लिए डॉक्टर से बात करें।",
-    },
-  },
-  {
-    id: "blood-pressure",
-    category: "Heart health",
-    title: { en: "Understanding blood pressure checks", hi: "ब्लड प्रेशर जांच को समझें" },
-    summary: {
-      en: "A single reading may not represent your usual blood pressure. Follow the measuring instructions and discuss repeated high or low readings with a qualified healthcare professional.",
-      hi: "एक बार की रीडिंग आपके सामान्य ब्लड प्रेशर को नहीं दर्शा सकती। जांच के निर्देशों का पालन करें और बार-बार असामान्य रीडिंग आने पर स्वास्थ्य विशेषज्ञ से सलाह लें।",
-    },
-  },
-  {
-    id: "preventive-care",
-    category: "Preventive care",
-    title: { en: "Preparing for a preventive health visit", hi: "निवारक स्वास्थ्य जांच की तैयारी" },
-    summary: {
-      en: "Bring a list of medicines, allergies, and questions. Screening recommendations depend on age, health history, and local guidance, so confirm the right schedule with your doctor.",
-      hi: "अपनी दवाओं, एलर्जी और सवालों की सूची साथ रखें। जांच की सलाह उम्र, स्वास्थ्य इतिहास और स्थानीय दिशानिर्देशों पर निर्भर करती है; सही समय-सारणी डॉक्टर से पुष्टि करें।",
-    },
-  },
-  {
-    id: "sleep",
-    category: "Wellbeing",
-    title: { en: "Building a regular sleep routine", hi: "नियमित नींद की दिनचर्या बनाएं" },
-    summary: {
-      en: "A consistent sleep and wake schedule and a calm bedtime routine may help with sleep. Seek medical advice if sleep problems persist or affect daily life.",
-      hi: "सोने-जागने का नियमित समय और शांत दिनचर्या नींद में मदद कर सकती है। यदि नींद की समस्या बनी रहे या रोज़मर्रा के काम प्रभावित हों, तो चिकित्सा सलाह लें।",
-    },
-  },
-];
-
-const categories = ["All", ...new Set(articles.map((article) => article.category))];
-const categoryLabels = {
-  "Heart health": "हृदय स्वास्थ्य",
-  "Preventive care": "निवारक देखभाल",
-  Wellbeing: "स्वस्थ जीवन",
+const categoryMeta = {
+  "Heart Health": { hi: "हृदय स्वास्थ्य", icon: "bi-heart-pulse" },
+  "Diabetes": { hi: "मधुमेह", icon: "bi-droplet" },
+  "Mental Health": { hi: "मानसिक स्वास्थ्य", icon: "bi-emoji-smile" },
+  "Nutrition & Diet": { hi: "पोषण और आहार", icon: "bi-apple" },
+  "Women's Health": { hi: "महिला स्वास्थ्य", icon: "bi-person-hearts" },
+  "Child Health": { hi: "बाल स्वास्थ्य", icon: "bi-balloon" },
+  "Common Diseases": { hi: "सामान्य बीमारियाँ", icon: "bi-bandaid" },
+  "First Aid": { hi: "प्राथमिक उपचार", icon: "bi-bag-heart" },
+  "Fitness & Yoga": { hi: "व्यायाम और योग", icon: "bi-person-walking" },
+  "Sleep & Lifestyle": { hi: "नींद और जीवनशैली", icon: "bi-moon-stars" },
+  "Preventive Care": { hi: "निवारक स्वास्थ्य देखभाल", icon: "bi-shield-check" },
 };
 
 export default function HealthLibrary() {
-  const [language, setLanguage] = useState("en");
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
+  const initialLanguage = location.pathname.startsWith("/hi") ? "hi" : "en";
+  const [language, setLanguage] = useState(initialLanguage);
   const [category, setCategory] = useState("All");
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const visibleArticles = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
-    return articles.filter((article) => {
-      const matchesCategory = category === "All" || article.category === category;
-      const localizedCategory = language === "hi" ? categoryLabels[article.category] : "";
-      const matchesSearch = !query || `${article.title[language]} ${article.summary[language]} ${article.category} ${localizedCategory}`
-        .toLocaleLowerCase().includes(query);
-      return matchesCategory && matchesSearch;
-    });
-  }, [category, language, search]);
+  const [articles, setArticles] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [savedIds, setSavedIds] = useState([]);
+  const [showSaved, setShowSaved] = useState(false);
+  const searchTimer = useRef(null);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    const enTitle = "Health Library";
+    const hiTitle = "स्वास्थ्य लाइब्रेरी";
+    document.title = `${language === "hi" ? hiTitle : enTitle} | SwasthaLife`;
+    const description = language === "hi"
+      ? "हिंदी और अंग्रेज़ी में विश्वसनीय स्वास्थ्य जानकारी खोजें।"
+      : "Browse practical health information and educational articles in English and Hindi.";
+    let meta = document.head.querySelector('meta[name="description"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "description";
+      document.head.appendChild(meta);
+    }
+    meta.content = description;
+  }, [language]);
+
+  useEffect(() => {
+    searchTimer.current = window.setTimeout(() => setSearch(searchInput), 300);
+    return () => window.clearTimeout(searchTimer.current);
+  }, [searchInput]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    getLibraryArticles({ page: pagination.page, limit: 12, category, search, sort: "latest" }).then((library) => {
+      setArticles(library.data || []);
+      setPagination(library.pagination || { page: 1, pages: 1, total: 0 });
+    }).catch((requestError) => {
+      if (requestError.name !== "AbortError") setError(requestError.message);
+    }).finally(() => setLoading(false));
+    return () => controller.abort();
+  }, [category, search, pagination.page]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    getBookmarks().then((result) => setSavedIds((result.data || []).map((item) => item._id))).catch(() => {});
+  }, [isAuthenticated]);
+
+  const visibleArticles = useMemo(
+    () => showSaved ? articles.filter((article) => savedIds.includes(article._id)) : articles,
+    [articles, savedIds, showSaved]
+  );
+
+  const switchLanguage = (nextLanguage) => {
+    setLanguage(nextLanguage);
+    localStorage.setItem("swasthalife-language", nextLanguage);
+  };
+
+  const clearFilters = () => {
+    setCategory("All");
+    setSearch("");
+    setSearchInput("");
+    setShowSaved(false);
+  };
 
   return (
     <>
       <Navbar />
-      <main className="care-page container" aria-labelledby="library-title">
-        <header className="care-page__header">
-          <div>
-            <p className="care-page__eyebrow">{language === "hi" ? "जानें और स्वस्थ रहें" : "LEARN & CARE"}</p>
-            <h1 id="library-title">{language === "hi" ? "स्वास्थ्य लाइब्रेरी" : "Health library"}</h1>
-            <p>{language === "hi" ? "अंग्रेज़ी और हिंदी में स्पष्ट, उपयोगी स्वास्थ्य जानकारी।" : "Clear, practical health information in English and Hindi."}</p>
+      <main className="health-library-page" lang={language}>
+        <section className="health-library-hero">
+          <div className="container health-library-hero__inner">
+            <div>
+              <p className="health-library-hero__eyebrow">{language === "hi" ? "विश्वसनीय स्वास्थ्य शिक्षा" : "TRUSTED HEALTH EDUCATION"}</p>
+              <h1>{language === "hi" ? "आपका स्वास्थ्य, आपकी जानकारी" : "Your Health, Your Knowledge"}</h1>
+              <p className="health-library-hero__subtitle">
+                {language === "hi" ? "आसान हिंदी और अंग्रेज़ी में विश्वसनीय स्वास्थ्य जानकारी खोजें।" : "Discover clear, practical health information in English and Hindi."}
+              </p>
+              <div className="health-library-search">
+                <i className="bi bi-search" aria-hidden="true" />
+                <label className="visually-hidden" htmlFor="library-search">{language === "hi" ? "स्वास्थ्य विषय खोजें" : "Search health topics"}</label>
+                <input
+                  id="library-search"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder={language === "hi" ? "जैसे मधुमेह, शुगर या मधुमेह का लेख" : "Search diabetes, heart health, stress..."}
+                />
+                {searchInput && (
+                  <button type="button" onClick={() => setSearchInput("")} aria-label={language === "hi" ? "खोज साफ़ करें" : "Clear search"}>
+                    <i className="bi bi-x-lg" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="health-library-language" role="group" aria-label={language === "hi" ? "भाषा चुनें" : "Choose language"}>
+              <button type="button" className={language === "en" ? "is-active" : ""} aria-pressed={language === "en"} onClick={() => switchLanguage("en")}>English</button>
+              <button type="button" className={language === "hi" ? "is-active" : ""} aria-pressed={language === "hi"} onClick={() => switchLanguage("hi")}>हिन्दी</button>
+            </div>
           </div>
-          <div className="library-language" role="group" aria-label={language === "hi" ? "भाषा चुनें" : "Choose language"}>
-            <button type="button" className={language === "en" ? "is-selected" : ""} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>English</button>
-            <button type="button" className={language === "hi" ? "is-selected" : ""} aria-pressed={language === "hi"} onClick={() => setLanguage("hi")}>हिन्दी</button>
-          </div>
-        </header>
+        </section>
 
-        <div className="library-controls">
-          <label className="care-search">
-            <span className="visually-hidden">{language === "hi" ? "स्वास्थ्य जानकारी खोजें" : "Search health information"}</span>
-            <i className="bi bi-search" aria-hidden="true" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={language === "hi" ? "स्वास्थ्य जानकारी खोजें" : "Search health information"} />
-          </label>
-          <div className="library-categories" aria-label={language === "hi" ? "श्रेणी के अनुसार छांटें" : "Filter by category"}>
-            {categories.map((item) => (
-              <button type="button" key={item} className={category === item ? "is-selected" : ""} aria-pressed={category === item} onClick={() => setCategory(item)}>
-                {item === "All" ? (language === "hi" ? "सभी" : "All") : language === "hi" ? categoryLabels[item] : item}
+        <div className="container health-library-content">
+          <section aria-labelledby="category-heading">
+            <div className="health-library-section-heading">
+              <div>
+                <p>{language === "hi" ? "विषय अनुसार देखें" : "EXPLORE TOPICS"}</p>
+                <h2 id="category-heading">{language === "hi" ? "श्रेणी के अनुसार खोजें" : "Browse by Category"}</h2>
+              </div>
+            </div>
+            <div className="health-library-categories">
+              <button type="button" className={category === "All" ? "is-active" : ""} aria-pressed={category === "All"} onClick={() => setCategory("All")}>
+                <i className="bi bi-grid" aria-hidden="true" />
+                <span>{language === "hi" ? "सभी" : "All"}</span>
               </button>
-            ))}
-          </div>
-        </div>
+              {Object.entries(categoryMeta).map(([name, meta]) => (
+                <button type="button" key={name} className={category === name ? "is-active" : ""} aria-pressed={category === name} onClick={() => setCategory(name)}>
+                  <i className={`bi ${meta.icon}`} aria-hidden="true" />
+                  <span>{language === "hi" ? meta.hi : name}</span>
+                </button>
+              ))}
+            </div>
+          </section>
 
-        {visibleArticles.length === 0 ? (
-          <div className="care-state">
-            <i className="bi bi-search" aria-hidden="true" />
-            <h2>{language === "hi" ? "कोई लेख नहीं मिला" : "No articles found"}</h2>
-            <p>{language === "hi" ? "दूसरे शब्द या श्रेणी से खोजें।" : "Try another search term or category."}</p>
-          </div>
-        ) : (
-          <div className="care-grid care-grid--library">
-            {visibleArticles.map((article) => (
-              <article className="care-card library-card" key={article.id} lang={language === "hi" ? "hi" : "en"}>
-                <span className="library-card__category">{language === "hi" ? categoryLabels[article.category] : article.category}</span>
-                <h2>{article.title[language]}</h2>
-                <p>{article.summary[language]}</p>
-                <div className="library-review-note">
-                  <i className="bi bi-shield-check" aria-hidden="true" />
-                  <span>{language === "hi"
-                    ? "चिकित्सकीय समीक्षा की तारीख उपलब्ध नहीं है।"
-                    : "Clinical reviewer and review date have not been provided."}</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-        <aside className="library-disclaimer" role="note" aria-label={language === "hi" ? "स्वास्थ्य जानकारी की सावधानी" : "Health information disclaimer"}>
-          <p className="mb-1">{language === "hi"
-            ? "यह सामान्य स्वास्थ्य जानकारी है, निदान या व्यक्तिगत चिकित्सा सलाह नहीं। अपने स्वास्थ्य के बारे में योग्य स्वास्थ्य विशेषज्ञ से सलाह लें।"
-            : "This is general health information, not a diagnosis or personal medical advice. Consult a qualified healthcare professional about your health."}</p>
-          <p className="mb-0">{language === "hi"
-            ? "आपात स्थिति में तुरंत उचित आपातकालीन चिकित्सा सहायता लें।"
-            : "For an emergency, seek appropriate emergency medical assistance."}</p>
-        </aside>
+          <section aria-labelledby="articles-heading">
+            <div className="health-library-section-heading health-library-results-heading">
+              <div>
+                <p>{language === "hi" ? "सीखें और समझें" : "READ & UNDERSTAND"}</p>
+                <h2 id="articles-heading">{language === "hi" ? "सभी लेख" : "Explore Articles"}</h2>
+              </div>
+              <div className="health-library-result-actions">
+                {isAuthenticated && (
+                  <button type="button" className={showSaved ? "is-active" : ""} aria-pressed={showSaved} onClick={() => setShowSaved((value) => !value)}>
+                    <i className="bi bi-bookmark" aria-hidden="true" /> {language === "hi" ? "सहेजे गए" : "Saved"}
+                  </button>
+                )}
+                {(category !== "All" || search || showSaved) && (
+                  <button type="button" onClick={clearFilters}>{language === "hi" ? "फिल्टर हटाएँ" : "Clear filters"}</button>
+                )}
+              </div>
+            </div>
+
+            <p className="health-library-result-count" aria-live="polite">
+              {language === "hi" ? `${pagination.total} लेख मिले` : `${pagination.total} articles found`}
+            </p>
+
+            {loading ? (
+              <div className="health-library-grid" aria-label={language === "hi" ? "लेख लोड हो रहे हैं" : "Loading articles"}>
+                {[1, 2, 3].map((item) => <div className="health-library-card health-library-card--skeleton" key={item}><span /><span /><span /></div>)}
+              </div>
+            ) : error ? (
+              <div className="care-state care-state--error" role="alert">
+                <i className="bi bi-wifi-off" aria-hidden="true" />
+                <p>{error}</p>
+                <button type="button" className="btn btn-primary" onClick={() => setSearch((value) => `${value}`)}>{language === "hi" ? "फिर कोशिश करें" : "Try again"}</button>
+              </div>
+            ) : visibleArticles.length === 0 ? (
+              <div className="care-state">
+                <i className="bi bi-search" aria-hidden="true" />
+                <h2>{language === "hi" ? "कोई लेख नहीं मिला" : "No articles found"}</h2>
+                <p>{language === "hi" ? "दूसरे शब्द या श्रेणी से खोजें।" : "Try another search term or category."}</p>
+              </div>
+            ) : (
+              <div className="health-library-grid">
+                {visibleArticles.map((article) => (
+                  <article className="health-library-card" key={article._id}>
+                    <div className="health-library-card__category">
+                      <i className={`bi ${categoryMeta[article.category]?.icon || "bi-heart-pulse"}`} aria-hidden="true" />
+                      {language === "hi" ? categoryMeta[article.category]?.hi || article.category : article.category}
+                    </div>
+                    <h3>{article.title?.[language] || article.title?.en}</h3>
+                    <p>{article.summary?.[language] || article.summary?.en}</p>
+                    <div className="health-library-card__meta">
+                      <span><i className="bi bi-clock" aria-hidden="true" /> {article.readingTime || 2} {language === "hi" ? "मिनट" : "min"}</span>
+                      {article.reviewedBy ? <span><i className="bi bi-shield-check" aria-hidden="true" /> {language === "hi" ? "चिकित्सकीय समीक्षा" : "Medically reviewed"}</span> : null}
+                    </div>
+                    <Link className="health-library-card__link" to={`${language === "en" ? "/en" : "/hi"}/health-library/${article.slug}`}>
+                      {language === "hi" ? "पूरा लेख पढ़ें" : "Read article"} <i className="bi bi-arrow-right" aria-hidden="true" />
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            )}
+            {pagination.pages > 1 && (
+              <nav className="health-library-pagination" aria-label={language === "hi" ? "लेख पृष्ठ" : "Article pages"}>
+                <button type="button" disabled={pagination.page <= 1} onClick={() => setPagination((value) => ({ ...value, page: value.page - 1 }))}>{language === "hi" ? "पिछला" : "Previous"}</button>
+                <span>{pagination.page} / {pagination.pages}</span>
+                <button type="button" disabled={pagination.page >= pagination.pages} onClick={() => setPagination((value) => ({ ...value, page: value.page + 1 }))}>{language === "hi" ? "अगला" : "Next"}</button>
+              </nav>
+            )}
+          </section>
+
+          <aside className="library-disclaimer" role="note">
+            <i className="bi bi-info-circle" aria-hidden="true" />
+            <div>
+              <strong>{language === "hi" ? "महत्वपूर्ण जानकारी" : "Important information"}</strong>
+              <p>{language === "hi"
+                ? "यह लेख सामान्य शैक्षिक जानकारी देते हैं और पेशेवर चिकित्सा सलाह, निदान या उपचार का विकल्प नहीं हैं।"
+                : "These articles provide general educational information and do not replace professional medical advice, diagnosis, or treatment."}</p>
+            </div>
+          </aside>
+        </div>
       </main>
       <Footer />
     </>

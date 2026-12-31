@@ -9,7 +9,8 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "test:coverage": "node --experimental-test-coverage --test test/*.test.js",
-    "start": "npx nodemon app.js"
+    "start": "npx nodemon app.js",
+    "seed:health-library": "node seeds/healthArticles.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

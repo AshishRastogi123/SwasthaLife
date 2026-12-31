@@ -38,6 +38,7 @@ const ProfilePage = lazy(() => import("./components/ProfilePage.jsx"));
 const AdminDoctorVerifications = lazy(() => import("./components/AdminDoctorVerifications.jsx"));
 const DoctorDirectory = lazy(() => import("./components/DoctorDirectory.jsx"));
 const HealthLibrary = lazy(() => import("./components/HealthLibrary.jsx"));
+const HealthArticleDetails = lazy(() => import("./components/healthLibrary/HealthArticleDetails.jsx"));
 const NotFound = lazy(() => import("./components/NotFound.jsx"));
 
 function App() {
@@ -51,6 +52,11 @@ function App() {
             <Route path="/department" element={<Department />} />
             <Route path="/doctors" element={<DoctorDirectory />} />
             <Route path="/health-library" element={<HealthLibrary />} />
+            <Route path="/health-library/:slug" element={<HealthArticleDetails />} />
+            <Route path="/en/health-library" element={<HealthLibrary />} />
+            <Route path="/hi/health-library" element={<HealthLibrary />} />
+            <Route path="/en/health-library/:slug" element={<HealthArticleDetails />} />
+            <Route path="/hi/health-library/:slug" element={<HealthArticleDetails />} />
             <Route path="/family-medicine" element={<FamilyMedicine />} />
             <Route path="/female-health" element={<FemaleHealth />} />
             <Route path="EyeVisionService" element={<EyeVisionService />} />

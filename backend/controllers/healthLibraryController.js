@@ -1,0 +1,206 @@
+const HealthArticle = require("../models/HealthArticle");
+const HealthBookmark = require("../models/HealthBookmark");
+const { sanitizeSearch, escapeRegex, publicProjection } = require("../services/healthLibraryService");
+
+const publishedFilter = { publicationStatus: "published", indexable: true };
+
+const listArticles = async (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(30, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
+  const category = sanitizeSearch(req.query.category);
+  const search = sanitizeSearch(req.query.search);
+  const sort = req.query.sort === "popular" ? { viewCount: -1, publishedAt: -1 }
+    : req.query.sort === "readingTime" ? { readingTime: 1, publishedAt: -1 }
+      : { publishedAt: -1 };
+  const filter = { ...publishedFilter };
+  if (category && category.toLowerCase() !== "all") filter.category = category;
+  if (search) {
+    const pattern = escapeRegex(search);
+    filter.$or = [
+      { "title.en": { $regex: pattern, $options: "i" } },
+      { "title.hi": { $regex: pattern, $options: "i" } },
+      { "summary.en": { $regex: pattern, $options: "i" } },
+      { "summary.hi": { $regex: pattern, $options: "i" } },
+      { tags: { $regex: pattern, $options: "i" } },
+      { "keywords.en": { $regex: pattern, $options: "i" } },
+      { "keywords.hi": { $regex: pattern, $options: "i" } },
+      { "keywords.hinglish": { $regex: pattern, $options: "i" } },
+    ];
+  }
+  const [items, total] = await Promise.all([
+    HealthArticle.find(filter).select(publicProjection).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+    HealthArticle.countDocuments(filter),
+  ]);
+  res.json({ data: items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+};
+
+const categories = async (_req, res) => {
+  const rows = await HealthArticle.aggregate([
+    { $match: publishedFilter },
+    { $group: { _id: "$category", count: { $sum: 1 } } },
+    { $sort: { _id: 1 } },
+  ]);
+  res.json({ data: rows.map((row) => ({ name: row._id, count: row.count })) });
+};
+
+const featured = async (_req, res) => {
+  const items = await HealthArticle.find({ ...publishedFilter, featured: true })
+    .select(publicProjection).sort({ publishedAt: -1 }).limit(6).lean();
+  res.json({ data: items });
+};
+
+const popular = async (_req, res) => {
+  const items = await HealthArticle.find(publishedFilter)
+    .select(publicProjection).sort({ viewCount: -1, publishedAt: -1 }).limit(6).lean();
+  res.json({ data: items });
+};
+
+const searchArticles = async (req, res) => listArticles(req, res);
+
+const getArticle = async (req, res) => {
+  const article = await HealthArticle.findOneAndUpdate(
+    { slug: req.params.slug.toLowerCase(), ...publishedFilter },
+    { $inc: { viewCount: 1 } },
+    { new: true, projection: publicProjection }
+  ).populate("reviewedBy", "name professionalProfile.specialty professionalProfile.qualification").lean();
+  if (!article) return res.status(404).json({ message: "Article not found" });
+  res.json({ data: article });
+};
+
+const relatedArticles = async (req, res) => {
+  const article = await HealthArticle.findOne({ slug: req.params.slug.toLowerCase(), ...publishedFilter }).select("_id category").lean();
+  if (!article) return res.status(404).json({ message: "Article not found" });
+  const items = await HealthArticle.find({ ...publishedFilter, category: article.category, _id: { $ne: article._id } })
+    .select(publicProjection).sort({ publishedAt: -1 }).limit(6).lean();
+  res.json({ data: items });
+};
+
+const getBookmarks = async (req, res) => {
+  const bookmarks = await HealthBookmark.find({ userId: req.user.userId })
+    .populate({ path: "articleId", match: publishedFilter, select: publicProjection })
+    .sort({ createdAt: -1 }).lean();
+  res.json({ data: bookmarks.map((item) => item.articleId).filter(Boolean) });
+};
+
+const addBookmark = async (req, res) => {
+  const article = await HealthArticle.findOne({ _id: req.params.id, ...publishedFilter }).select("_id").lean();
+  if (!article) return res.status(404).json({ message: "Article not found" });
+  await HealthBookmark.updateOne(
+    { userId: req.user.userId, articleId: article._id },
+    { $setOnInsert: { userId: req.user.userId, articleId: article._id } },
+    { upsert: true }
+  );
+  res.status(201).json({ data: { articleId: article._id } });
+};
+
+const removeBookmark = async (req, res) => {
+  await HealthBookmark.deleteOne({ userId: req.user.userId, articleId: req.params.id });
+  res.status(204).send();
+};
+
+const createArticle = async (req, res) => {
+  const article = await HealthArticle.create({ ...req.body, publicationStatus: "draft" });
+  res.status(201).json({ data: article });
+};
+
+const updateArticle = async (req, res) => {
+  const article = await HealthArticle.findById(req.params.id);
+  if (!article) return res.status(404).json({ message: "Article not found" });
+  if (article.publicationStatus === "published") {
+    article.publicationStatus = "in_review";
+    article.reviewedBy = null;
+    article.reviewedAt = null;
+  }
+  Object.assign(article, req.body, {
+    publicationStatus: article.publicationStatus,
+  });
+  await article.save();
+  res.json({ data: article });
+};
+
+const submitReview = async (req, res) => {
+  const article = await HealthArticle.findByIdAndUpdate(req.params.id, { publicationStatus: "in_review" }, { new: true, runValidators: true });
+  if (!article) return res.status(404).json({ message: "Article not found" });
+  res.json({ data: article });
+};
+
+const approveArticle = async (req, res) => {
+  const article = await HealthArticle.findById(req.params.id);
+  if (!article) return res.status(404).json({ message: "Article not found" });
+  article.publicationStatus = "approved";
+  article.reviewedBy = req.user.userId;
+  article.reviewedAt = new Date();
+  await article.save();
+  res.json({ data: article });
+};
+
+const requestChanges = async (req, res) => {
+  const comments = String(req.body.comments || "").trim();
+  if (!comments) return res.status(400).json({ message: "comments are required" });
+  const article = await HealthArticle.findById(req.params.id);
+  if (!article) return res.status(404).json({ message: "Article not found" });
+  article.publicationStatus = "in_review";
+  article.revisionRequest = { comments, requestedBy: req.user.userId, requestedAt: new Date() };
+  await article.save();
+  res.json({ data: article });
+};
+
+const publishArticle = async (req, res) => {
+  const article = await HealthArticle.findById(req.params.id);
+  if (!article) return res.status(404).json({ message: "Article not found" });
+  if (article.publicationStatus !== "approved" || !article.reviewedBy) {
+    return res.status(409).json({ message: "The article must be clinically approved before publication" });
+  }
+  article.publicationStatus = "published";
+  article.publishedAt = article.publishedAt || new Date();
+  await article.save();
+  res.json({ data: article });
+};
+
+const archiveArticle = async (req, res) => {
+  const article = await HealthArticle.findByIdAndUpdate(req.params.id, { publicationStatus: "archived", indexable: false }, { new: true, runValidators: true });
+  if (!article) return res.status(404).json({ message: "Article not found" });
+  res.json({ data: article });
+};
+
+const pendingReviews = async (_req, res) => {
+  const items = await HealthArticle.find({ publicationStatus: "in_review" })
+    .select(publicProjection).sort({ updatedAt: -1 }).lean();
+  res.json({ data: items });
+};
+
+const sitemap = async (_req, res) => {
+  const baseUrl = (process.env.PUBLIC_SITE_URL || process.env.FRONTEND_URL || "").replace(/\/$/, "");
+  if (!baseUrl) return res.status(503).send("PUBLIC_SITE_URL is not configured");
+  const articles = await HealthArticle.find({ publicationStatus: "published", indexable: true })
+    .select("slug updatedAt publishedAt").lean();
+  const urls = [
+    `${baseUrl}/health-library`,
+    `${baseUrl}/en/health-library`,
+    `${baseUrl}/hi/health-library`,
+  ];
+  for (const article of articles) {
+    const lastmod = article.updatedAt || article.publishedAt;
+    const suffix = lastmod ? `\n    <lastmod>${new Date(lastmod).toISOString()}</lastmod>` : "";
+    urls.push(`${baseUrl}/en/health-library/${encodeURIComponent(article.slug)}${suffix ? `|${suffix}` : ""}`);
+    urls.push(`${baseUrl}/hi/health-library/${encodeURIComponent(article.slug)}${suffix ? `|${suffix}` : ""}`);
+  }
+  const entries = urls.map((entry) => {
+    const [url, lastmodLine] = entry.split("|");
+    return `  <url>\n    <loc>${url}</loc>${lastmodLine ? `\n${lastmodLine}` : ""}\n  </url>`;
+  }).join("\n");
+  res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>`);
+};
+
+const robots = (_req, res) => {
+  const baseUrl = (process.env.PUBLIC_SITE_URL || process.env.FRONTEND_URL || "").replace(/\/$/, "");
+  const sitemapLine = baseUrl ? `Sitemap: ${baseUrl}/sitemap.xml` : "";
+  res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /doctor-dashboard\nDisallow: /profile/\nDisallow: /dashboard\n${sitemapLine}\n`);
+};
+
+module.exports = {
+  listArticles, categories, featured, popular, searchArticles, getArticle, relatedArticles,
+  getBookmarks, addBookmark, removeBookmark, createArticle, updateArticle, submitReview,
+  approveArticle, requestChanges, publishArticle, archiveArticle, pendingReviews,
+  sitemap, robots,
+};

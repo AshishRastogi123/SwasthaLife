@@ -20,6 +20,8 @@ const adminRoutes = require("./routes/adminRoutes");
 const userRoutes = require("./routes/userRoutes");
 const healthConsentRoutes = require("./routes/healthConsentRoutes");
 const chatbotRoutes = require("./routes/chatbotRoutes");
+const healthLibraryRoutes = require("./routes/healthLibraryRoutes");
+const healthLibraryController = require("./controllers/healthLibraryController");
 
 const app = express();
 const serveFrontend = process.env.SERVE_FRONTEND === "true";
@@ -56,6 +58,8 @@ app.use(csrfProtection({ allowedOrigins }));
 app.get(serveFrontend ? "/healthz" : "/", (req, res) => {
   res.send("API running ✅");
 });
+app.get("/sitemap.xml", healthLibraryController.sitemap);
+app.get("/robots.txt", healthLibraryController.robots);
 
 // Routes
 app.use("/api/auth", authRoutes);
@@ -71,6 +75,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/consent", healthConsentRoutes);
 app.use("/api/chatbot", chatbotRoutes);
+app.use("/api", healthLibraryRoutes);
 
 if (serveFrontend) {
   const dist = path.resolve(__dirname, "../frontend/dist");
