@@ -110,7 +110,9 @@ No reviewer identity, credential, or approval date is fabricated by the seed.
 - Frontend production build: passed
 - Backend test suite: 41 tests passed
 - Frontend source lint: the library implementation has no remaining known library-specific lint errors; the existing `AuthContext.jsx` fast-refresh export pattern still reports a repository lint warning/error
-- Database seed: not executed because this environment may not be configured for production data changes
+- Database seed: 25 draft records created successfully
+- Development preview: verified with `GET /api/library?preview=1`
+- Production-style public listing: verified as published-only
 
 ## Remaining deployment work
 

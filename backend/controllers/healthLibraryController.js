@@ -12,7 +12,8 @@ const listArticles = async (req, res) => {
   const sort = req.query.sort === "popular" ? { viewCount: -1, publishedAt: -1 }
     : req.query.sort === "readingTime" ? { readingTime: 1, publishedAt: -1 }
       : { publishedAt: -1 };
-  const filter = { ...publishedFilter };
+  const previewEnabled = process.env.NODE_ENV !== "production" && req.query.preview === "1";
+  const filter = previewEnabled ? {} : { ...publishedFilter };
   if (category && category.toLowerCase() !== "all") filter.category = category;
   if (search) {
     const pattern = escapeRegex(search);
@@ -58,8 +59,10 @@ const popular = async (_req, res) => {
 const searchArticles = async (req, res) => listArticles(req, res);
 
 const getArticle = async (req, res) => {
+  const previewEnabled = process.env.NODE_ENV !== "production" && req.query.preview === "1";
+  const filter = previewEnabled ? {} : publishedFilter;
   const article = await HealthArticle.findOneAndUpdate(
-    { slug: req.params.slug.toLowerCase(), ...publishedFilter },
+    { slug: req.params.slug.toLowerCase(), ...filter },
     { $inc: { viewCount: 1 } },
     { new: true, projection: publicProjection }
   ).populate("reviewedBy", "name professionalProfile.specialty professionalProfile.qualification").lean();
@@ -68,9 +71,11 @@ const getArticle = async (req, res) => {
 };
 
 const relatedArticles = async (req, res) => {
-  const article = await HealthArticle.findOne({ slug: req.params.slug.toLowerCase(), ...publishedFilter }).select("_id category").lean();
+  const previewEnabled = process.env.NODE_ENV !== "production" && req.query.preview === "1";
+  const filter = previewEnabled ? {} : publishedFilter;
+  const article = await HealthArticle.findOne({ slug: req.params.slug.toLowerCase(), ...filter }).select("_id category").lean();
   if (!article) return res.status(404).json({ message: "Article not found" });
-  const items = await HealthArticle.find({ ...publishedFilter, category: article.category, _id: { $ne: article._id } })
+  const items = await HealthArticle.find({ ...filter, category: article.category, _id: { $ne: article._id } })
     .select(publicProjection).sort({ publishedAt: -1 }).limit(6).lean();
   res.json({ data: items });
 };
