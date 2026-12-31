@@ -111,7 +111,10 @@ export default function DoctorDashboard() {
     <>
       <Navbar />
       <main className="container py-5 mt-5">
-        <h1 className="text-primary mb-4">Doctor appointments</h1>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <h1 className="text-primary mb-0">Doctor appointments</h1>
+          <button className="btn btn-outline-primary" onClick={() => navigate("/doctor-dashboard/health-library-reviews")}>Health Library reviews</button>
+        </div>
         {error && <div className="alert alert-danger">{error}</div>}
         {stats && (
           <div className="row g-3 mb-4">

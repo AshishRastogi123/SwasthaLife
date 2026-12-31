@@ -9,6 +9,8 @@ The SwasthaLife Health Library now includes:
 - Authenticated bookmark APIs
 - Admin create, edit, submit, publish, and archive workflows
 - Verified-doctor approve/request-correction workflows
+- Protected admin review queue at `/admin/health-library`
+- Protected verified-doctor review page at `/doctor-dashboard/health-library-reviews`
 - Idempotent 25-topic draft seed
 - Bilingual library and article detail React routes
 - Debounced search, category filtering, pagination, saved articles, sharing, and Web Speech controls
@@ -73,6 +75,7 @@ Authenticated:
 
 Admin:
 
+- `GET /api/library/admin`
 - `POST /api/library`
 - `PUT /api/library/:id`
 - `PATCH /api/library/:id/submit-review`
@@ -84,6 +87,8 @@ Verified doctor:
 - `GET /api/library/reviews/pending`
 - `PATCH /api/library/:id/approve`
 - `PATCH /api/library/:id/request-changes`
+
+The publishing workflow is `draft` → `in_review` → `approved` → `published`. A doctor account must be verified before reviewing. An administrator can preview and edit bilingual article content, submit it for clinical review, then publish only after a doctor has approved it. Clinical edits to an approved or published article revoke the previous approval and return the article to review.
 
 ## Environment variables
 
@@ -108,7 +113,7 @@ No reviewer identity, credential, or approval date is fabricated by the seed.
 ## Verification
 
 - Frontend production build: passed
-- Backend test suite: 41 tests passed
+- Backend test suite: 42 tests passed, including draft privacy, role checks, approval-before-publish, and re-review after content edits
 - Frontend source lint: the library implementation has no remaining known library-specific lint errors; the existing `AuthContext.jsx` fast-refresh export pattern still reports a repository lint warning/error
 - Database seed: 25 draft records created successfully
 - Development preview: verified with `GET /api/library?preview=1`
@@ -120,6 +125,6 @@ No reviewer identity, credential, or approval date is fabricated by the seed.
 - Configure `PUBLIC_SITE_URL`
 - Configure real article images and localized alt text
 - Add server-side prerendering or SSR if the deployment requires initial HTML article content
-- Add dedicated admin/doctor article editors to dashboards
+- Expand admin article editing to cover references, image uploads, SEO metadata, and complete structured article authoring
 - Run Lighthouse and schema validators against the deployed URL
 - Configure Search Console and analytics only with appropriate authorization and privacy controls

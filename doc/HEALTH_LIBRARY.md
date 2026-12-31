@@ -65,7 +65,6 @@ The library makes clear that its content is general health information, not a di
 The following features from the larger Health Library specification are not implemented in the current codebase:
 
 - MongoDB article models and library REST APIs
-- Article detail routes or per-article pages
 - 25-article seed collection
 - Publishing and medical-review workflow
 - Backend article validation and permissions
@@ -78,8 +77,15 @@ The following features from the larger Health Library specification are not impl
 - Article sharing or text-to-speech
 - Table of contents or reading progress
 - English/Hindi content loaded from a database
-- Admin or doctor article-management dashboards
 - Dynamic sitemap or hreflang SEO
 - Server-side article HTML
 
 These features require a separate implementation before they should be described as available.
+
+## Admin and doctor review workflow
+
+The protected admin queue is available at `/admin/health-library` and is linked from the admin dashboard. It lists draft, review, approved, published, and archived records, previews both languages and references, and supports bilingual title/summary/section editing. Admins can submit drafts for clinical review, publish doctor-approved content, or archive published content.
+
+Verified doctors can open `/doctor-dashboard/health-library-reviews` from their dashboard to review pending bilingual content and references, approve it, or request corrections with a comment.
+
+Public listing routes return only `published` articles. A `noindex` setting controls search-engine sitemap inclusion and does not hide an otherwise published article from readers. Clinical edits to an approved or published article clear the previous reviewer and require a new review. Draft records remain private to authenticated administrators and verified doctor review queues.

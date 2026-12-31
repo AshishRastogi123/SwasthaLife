@@ -13,7 +13,7 @@ As implemented today:
 - No dynamic sitemap or `robots.txt` route exists
 - No article JSON-LD is generated
 - No article canonical or hreflang metadata is generated
-- No MongoDB article SEO fields exist
+- MongoDB articles have SEO metadata fields, but a full SEO authoring/validation workflow is not yet available
 - No server-rendered published article HTML exists
 - No SEO report or Lighthouse result is stored in the repository
 - `/sitemap.xml` and `/robots.txt` endpoints now exist and require `PUBLIC_SITE_URL`

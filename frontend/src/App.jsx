@@ -39,6 +39,8 @@ const AdminDoctorVerifications = lazy(() => import("./components/AdminDoctorVeri
 const DoctorDirectory = lazy(() => import("./components/DoctorDirectory.jsx"));
 const HealthLibrary = lazy(() => import("./components/HealthLibrary.jsx"));
 const HealthArticleDetails = lazy(() => import("./components/healthLibrary/HealthArticleDetails.jsx"));
+const AdminHealthLibrary = lazy(() => import("./components/AdminHealthLibrary.jsx"));
+const DoctorHealthLibraryReviews = lazy(() => import("./components/DoctorHealthLibraryReviews.jsx"));
 const NotFound = lazy(() => import("./components/NotFound.jsx"));
 
 function App() {
@@ -77,7 +79,9 @@ function App() {
             <Route path="/forgot-password" element={<OtpAuth />} />
             <Route path="/BookAppointment" element={<ProtectedRoute roles={["PATIENT"]}><HealthConsentGate><BookAppointment /></HealthConsentGate></ProtectedRoute>} />
             <Route path="/doctor-dashboard" element={<ProtectedRoute roles={["DOCTOR"]}><DoctorDashboard /></ProtectedRoute>} />
+            <Route path="/doctor-dashboard/health-library-reviews" element={<ProtectedRoute roles={["DOCTOR"]}><DoctorHealthLibraryReviews /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute roles={["ADMIN"]}><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/admin/health-library" element={<ProtectedRoute roles={["ADMIN"]}><AdminHealthLibrary /></ProtectedRoute>} />
             <Route path="/admin/audit-logs" element={<ProtectedRoute roles={["ADMIN"]}><AdminAuditLogs /></ProtectedRoute>} />
             <Route path="/admin/doctor-verifications" element={<ProtectedRoute roles={["ADMIN"]}><AdminDoctorVerifications /></ProtectedRoute>} />
             <Route path="/health-history" element={<ProtectedRoute roles={["PATIENT"]}><PatientHealthHistory /></ProtectedRoute>} />
