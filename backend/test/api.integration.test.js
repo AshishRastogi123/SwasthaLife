@@ -103,6 +103,7 @@ const EmergencyRequest = require("../models/EmergencyRequest");
 const Notification = require("../models/Notification");
 const AuditLog = require("../models/AuditLog");
 const HealthConsent = require("../models/HealthConsent");
+const HealthArticle = require("../models/HealthArticle");
 const { HEALTH_CONSENT_VERSION } = require("../config/healthConsent");
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -1161,6 +1162,71 @@ test("backend API integration: auth, patient, doctor, admin, and lifecycles", { 
     });
     assert.equal(emergencyUpdate.status, 200);
     assert.equal((await EmergencyRequest.findById(adminManagedEmergency.body.data._id)).status, "ACKNOWLEDGED");
+  });
+
+  await t.test("Health Library drafts require clinical approval and admin publication", async () => {
+    const article = await request("POST", "/api/library", fixtures.adminToken, {
+      title: { en: "Workflow test article", hi: "कार्यप्रवाह परीक्षण लेख" },
+      slug: "workflow-test-article",
+      category: "Preventive Care",
+      summary: { en: "English summary.", hi: "हिंदी सारांश।" },
+      contentSections: [{
+        id: "overview",
+        title: { en: "Overview", hi: "परिचय" },
+        body: { en: "English content.", hi: "हिंदी सामग्री।" },
+      }],
+      publicationStatus: "published",
+      reviewedBy: fixtures.doctorUser.id,
+      reviewedAt: new Date().toISOString(),
+    });
+    assert.equal(article.status, 201, JSON.stringify(article.body));
+    const articleId = article.body.data._id;
+    assert.equal(article.body.data.publicationStatus, "draft");
+    assert.equal(article.body.data.reviewedBy, null);
+
+    const patientDenied = await request("GET", "/api/library/admin", fixtures.patientToken);
+    assert.equal(patientDenied.status, 403);
+    const adminQueue = await request("GET", "/api/library/admin?status=draft", fixtures.adminToken);
+    assert.equal(adminQueue.status, 200);
+    assert.ok(adminQueue.body.data.some((item) => item._id === articleId));
+    const publicDrafts = await request("GET", "/api/library");
+    assert.ok(!publicDrafts.body.data.some((item) => item._id === articleId));
+
+    const submitted = await request("PATCH", `/api/library/${articleId}/submit-review`, fixtures.adminToken);
+    assert.equal(submitted.status, 200);
+    assert.equal(submitted.body.data.publicationStatus, "in_review");
+    const approved = await request("PATCH", `/api/library/${articleId}/approve`, fixtures.doctorToken);
+    assert.equal(approved.status, 200);
+    assert.equal(approved.body.data.publicationStatus, "approved");
+    assert.equal(approved.body.data.reviewedBy, fixtures.doctorUser.id);
+
+    const ignoredClientReviewFields = await request("PUT", `/api/library/${articleId}`, fixtures.adminToken, {
+      publicationStatus: "published",
+      reviewedBy: fixtures.admin.id,
+      reviewedAt: new Date().toISOString(),
+    });
+    assert.equal(ignoredClientReviewFields.status, 200);
+    assert.equal(ignoredClientReviewFields.body.data.publicationStatus, "approved");
+    assert.equal(ignoredClientReviewFields.body.data.reviewedBy, fixtures.doctorUser.id);
+
+    const published = await request("PATCH", `/api/library/${articleId}/publish`, fixtures.adminToken);
+    assert.equal(published.status, 200);
+    assert.equal(published.body.data.publicationStatus, "published");
+    const publicArticles = await request("GET", "/api/library");
+    assert.ok(publicArticles.body.data.some((item) => item._id === articleId));
+
+    await HealthArticle.findByIdAndUpdate(articleId, { indexable: false });
+    const publicNoIndexArticle = await request("GET", "/api/library");
+    assert.ok(publicNoIndexArticle.body.data.some((item) => item._id === articleId));
+
+    const substantiveEdit = await request("PUT", `/api/library/${articleId}`, fixtures.adminToken, {
+      summary: { en: "Updated English summary.", hi: "अद्यतन हिंदी सारांश।" },
+    });
+    assert.equal(substantiveEdit.status, 200);
+    assert.equal(substantiveEdit.body.data.publicationStatus, "in_review");
+    assert.equal(substantiveEdit.body.data.reviewedBy, null);
+    const hiddenPendingRevision = await request("GET", "/api/library");
+    assert.ok(!hiddenPendingRevision.body.data.some((item) => item._id === articleId));
   });
 
   await t.test("admin can list appointments, emergencies, and audit logs", async () => {

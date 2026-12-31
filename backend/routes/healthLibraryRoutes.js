@@ -14,6 +14,7 @@ const publicRoutes = () => {
   router.get("/library/search", controller.searchArticles);
   router.get("/library/bookmarks", authMiddleware, requireRole("PATIENT", "ADMIN", "DOCTOR"), controller.getBookmarks);
   router.get("/library/reviews/pending", authMiddleware, requireRole("DOCTOR"), controller.pendingReviews);
+  router.get("/library/admin", authMiddleware, requireRole("ADMIN"), controller.listManagedArticles);
   router.post("/library", authMiddleware, requireRole("ADMIN"), controller.createArticle);
   router.put("/library/:id", authMiddleware, requireRole("ADMIN"), controller.updateArticle);
   router.patch("/library/:id/submit-review", authMiddleware, requireRole("ADMIN"), controller.submitReview);

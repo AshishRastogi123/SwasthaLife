@@ -2,7 +2,22 @@ const HealthArticle = require("../models/HealthArticle");
 const HealthBookmark = require("../models/HealthBookmark");
 const { sanitizeSearch, escapeRegex, publicProjection } = require("../services/healthLibraryService");
 
-const publishedFilter = { publicationStatus: "published", indexable: true };
+const publishedFilter = { publicationStatus: "published" };
+
+const editableArticleFields = [
+  "title", "slug", "category", "summary", "contentSections", "coverImage", "imageAlt",
+  "tags", "keywords", "faqs", "references", "readingTime", "featured", "seoTitle",
+  "metaDescription", "focusKeyword", "secondaryKeywords", "socialImage", "indexable",
+];
+const substantiveArticleFields = new Set([
+  "title", "slug", "category", "summary", "contentSections", "imageAlt", "tags",
+  "keywords", "faqs", "references",
+]);
+const pickEditableFields = (input) => Object.fromEntries(
+  editableArticleFields
+    .filter((field) => input && typeof input === "object" && !Array.isArray(input) && Object.prototype.hasOwnProperty.call(input, field))
+    .map((field) => [field, input[field]])
+);
 
 const listArticles = async (req, res) => {
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
@@ -104,34 +119,51 @@ const removeBookmark = async (req, res) => {
 };
 
 const createArticle = async (req, res) => {
-  const article = await HealthArticle.create({ ...req.body, publicationStatus: "draft" });
+  const article = await HealthArticle.create({
+    ...pickEditableFields(req.body),
+    publicationStatus: "draft",
+    reviewedBy: null,
+    reviewedAt: null,
+    publishedAt: null,
+    indexable: false,
+  });
   res.status(201).json({ data: article });
 };
 
 const updateArticle = async (req, res) => {
   const article = await HealthArticle.findById(req.params.id);
   if (!article) return res.status(404).json({ message: "Article not found" });
-  if (article.publicationStatus === "published") {
+  const updates = pickEditableFields(req.body);
+  const changesClinicalContent = Object.keys(updates).some((field) => substantiveArticleFields.has(field));
+  if (changesClinicalContent && ["approved", "published"].includes(article.publicationStatus)) {
     article.publicationStatus = "in_review";
     article.reviewedBy = null;
     article.reviewedAt = null;
+    article.revisionRequest = { comments: "", requestedBy: null, requestedAt: null };
   }
-  Object.assign(article, req.body, {
-    publicationStatus: article.publicationStatus,
-  });
+  Object.assign(article, updates);
   await article.save();
   res.json({ data: article });
 };
 
 const submitReview = async (req, res) => {
-  const article = await HealthArticle.findByIdAndUpdate(req.params.id, { publicationStatus: "in_review" }, { new: true, runValidators: true });
+  const article = await HealthArticle.findById(req.params.id);
   if (!article) return res.status(404).json({ message: "Article not found" });
+  if (!["draft", "revision_requested"].includes(article.publicationStatus)) {
+    return res.status(409).json({ message: "Only draft articles or requested revisions can be submitted for review" });
+  }
+  article.publicationStatus = "in_review";
+  article.revisionRequest = { comments: "", requestedBy: null, requestedAt: null };
+  await article.save();
   res.json({ data: article });
 };
 
 const approveArticle = async (req, res) => {
   const article = await HealthArticle.findById(req.params.id);
   if (!article) return res.status(404).json({ message: "Article not found" });
+  if (article.publicationStatus !== "in_review") {
+    return res.status(409).json({ message: "Only articles awaiting clinical review can be approved" });
+  }
   article.publicationStatus = "approved";
   article.reviewedBy = req.user.userId;
   article.reviewedAt = new Date();
@@ -144,7 +176,10 @@ const requestChanges = async (req, res) => {
   if (!comments) return res.status(400).json({ message: "comments are required" });
   const article = await HealthArticle.findById(req.params.id);
   if (!article) return res.status(404).json({ message: "Article not found" });
-  article.publicationStatus = "in_review";
+  if (article.publicationStatus !== "in_review") {
+    return res.status(409).json({ message: "Only articles awaiting clinical review can request changes" });
+  }
+  article.publicationStatus = "revision_requested";
   article.revisionRequest = { comments, requestedBy: req.user.userId, requestedAt: new Date() };
   await article.save();
   res.json({ data: article });
@@ -158,6 +193,7 @@ const publishArticle = async (req, res) => {
   }
   article.publicationStatus = "published";
   article.publishedAt = article.publishedAt || new Date();
+  article.indexable = true;
   await article.save();
   res.json({ data: article });
 };
@@ -172,6 +208,28 @@ const pendingReviews = async (_req, res) => {
   const items = await HealthArticle.find({ publicationStatus: "in_review" })
     .select(publicProjection).sort({ updatedAt: -1 }).lean();
   res.json({ data: items });
+};
+
+const listManagedArticles = async (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+  const statuses = ["draft", "in_review", "revision_requested", "approved", "published", "archived"];
+  const status = String(req.query.status || "").toLowerCase();
+  if (status && status !== "all" && !statuses.includes(status)) {
+    return res.status(400).json({ message: "Invalid article publication status" });
+  }
+  const filter = status && status !== "all" ? { publicationStatus: status } : {};
+  const [items, total] = await Promise.all([
+    HealthArticle.find(filter)
+      .select(`${publicProjection} revisionRequest reviewDueAt`)
+      .populate("reviewedBy", "name professionalProfile.specialty professionalProfile.qualification")
+      .sort({ updatedAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    HealthArticle.countDocuments(filter),
+  ]);
+  res.json({ data: items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 };
 
 const sitemap = async (_req, res) => {
@@ -207,5 +265,5 @@ module.exports = {
   listArticles, categories, featured, popular, searchArticles, getArticle, relatedArticles,
   getBookmarks, addBookmark, removeBookmark, createArticle, updateArticle, submitReview,
   approveArticle, requestChanges, publishArticle, archiveArticle, pendingReviews,
-  sitemap, robots,
+  listManagedArticles, sitemap, robots,
 };

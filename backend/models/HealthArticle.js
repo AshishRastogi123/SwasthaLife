@@ -47,7 +47,7 @@ const healthArticleSchema = new mongoose.Schema({
   reviewDueAt: Date,
   publicationStatus: {
     type: String,
-    enum: ["draft", "in_review", "approved", "published", "archived"],
+    enum: ["draft", "in_review", "revision_requested", "approved", "published", "archived"],
     default: "draft",
   },
   revisionRequest: {
